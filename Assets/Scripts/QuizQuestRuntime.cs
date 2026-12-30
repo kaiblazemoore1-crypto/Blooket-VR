@@ -47,6 +47,8 @@ namespace BlooketVRUnofficial
             Application.targetFrameRate = 90;
             CreateMaterials();
             EnsureCameraAndLighting();
+            if (GetComponent<VisibleXRHands>() == null)
+                gameObject.AddComponent<VisibleXRHands>();
             CreateRoom();
             questions.AddRange(StarterQuestionSet.Create());
             ShowMenu();
