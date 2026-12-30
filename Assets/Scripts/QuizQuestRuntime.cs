@@ -66,9 +66,14 @@ namespace BlooketVRUnofficial
             buttonMaterial = MakeMaterial(new Color(0.12f, 0.30f, 0.55f));
             accentMaterial = MakeMaterial(new Color(0.12f, 0.72f, 0.62f));
             floorMaterial = MakeMaterial(new Color(0.10f, 0.13f, 0.20f));
-            Shader lineShader = Shader.Find("Sprites/Default");
-            if (lineShader != null)
-                pointerMaterial = new Material(lineShader);
+            Shader lineShader = Shader.Find("Unlit/Color");
+            if (lineShader == null)
+                lineShader = Shader.Find("Sprites/Default");
+            if (lineShader == null)
+                lineShader = Shader.Find("Standard");
+
+            pointerMaterial = new Material(lineShader);
+            pointerMaterial.color = new Color(0.18f, 0.95f, 0.86f);
         }
 
         private Material MakeMaterial(Color color)
@@ -375,9 +380,13 @@ namespace BlooketVRUnofficial
                 Ray ray = new Ray(worldPosition, worldRotation * Vector3.forward);
                 UpdateControllerPointer(device.deviceId, ray);
 
+                // Selection is deliberately mapped to the index trigger.
+                // Read both the digital click and analog trigger value because
+                // XR runtimes can expose the trigger differently.
                 bool pressed = false;
                 device.TryGetFeatureValue(CommonUsages.triggerButton, out pressed);
-                if (!pressed) device.TryGetFeatureValue(CommonUsages.primaryButton, out pressed);
+                if (!pressed && device.TryGetFeatureValue(CommonUsages.trigger, out float triggerValue))
+                    pressed = triggerValue >= 0.65f;
 
                 if (pressed)
                 {
@@ -396,6 +405,7 @@ namespace BlooketVRUnofficial
         }
 
         private readonly HashSet<int> pressedDevices = new HashSet<int>();
+        private readonly Dictionary<int, GameObject> controllerReticles = new Dictionary<int, GameObject>();
 
         private void UpdateControllerPointer(int deviceId, Ray ray)
         {
@@ -407,21 +417,44 @@ namespace BlooketVRUnofficial
                 pointer = pointerObject.AddComponent<LineRenderer>();
                 pointer.useWorldSpace = true;
                 pointer.positionCount = 2;
-                pointer.startWidth = 0.008f;
-                pointer.endWidth = 0.003f;
+                pointer.startWidth = 0.012f;
+                pointer.endWidth = 0.006f;
                 pointer.material = pointerMaterial;
-                pointer.startColor = new Color(0.2f, 0.95f, 0.85f, 0.9f);
-                pointer.endColor = new Color(0.2f, 0.95f, 0.85f, 0.15f);
-                pointer.numCapVertices = 4;
+                pointer.startColor = new Color(0.18f, 0.98f, 0.88f, 1f);
+                pointer.endColor = new Color(0.18f, 0.98f, 0.88f, 0.72f);
+                pointer.numCapVertices = 6;
+                pointer.alignment = LineAlignment.View;
+                pointer.textureMode = LineTextureMode.Stretch;
                 controllerPointers[deviceId] = pointer;
+
+                var reticle = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                reticle.name = "Controller Aim Reticle " + deviceId;
+                reticle.transform.localScale = Vector3.one * 0.035f;
+                var reticleCollider = reticle.GetComponent<Collider>();
+                if (reticleCollider != null) Destroy(reticleCollider);
+                reticle.GetComponent<Renderer>().material = pointerMaterial;
+                reticle.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                controllerReticles[deviceId] = reticle;
             }
 
             float length = 8f;
+            bool hitButton = false;
             if (Physics.Raycast(ray, out RaycastHit hit, 12f))
+            {
                 length = hit.distance;
+                hitButton = hit.collider.GetComponent<ClickableWorldButton>() != null;
+            }
 
+            Vector3 endPoint = ray.origin + ray.direction * length;
             pointer.SetPosition(0, ray.origin);
-            pointer.SetPosition(1, ray.origin + ray.direction * length);
+            pointer.SetPosition(1, endPoint);
+
+            if (controllerReticles.TryGetValue(deviceId, out GameObject aimReticle) && aimReticle != null)
+            {
+                aimReticle.transform.position = endPoint;
+                aimReticle.transform.localScale = Vector3.one * (hitButton ? 0.055f : 0.028f);
+                aimReticle.SetActive(hitButton);
+            }
         }
 
         private void TryClick(Ray ray)
