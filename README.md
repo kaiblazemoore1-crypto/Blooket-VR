@@ -17,6 +17,7 @@ The first playable prototype source is now in the repository:
 - Local token wallet and personal-best score
 - Match completion token rewards
 - One free daily token reward claim
+- Vivox match voice-chat integration for Fishing Frenzy, with a circular dock layout, push-to-talk, and local mute controls
 
 This is an early source-code milestone, not a finished APK. The project has **not yet been opened or compiled in Unity**, and controller alignment has **not yet been tested on a Quest headset**.
 
@@ -36,7 +37,7 @@ This is an early source-code milestone, not a finished APK. The project has **no
 5. Configure OpenXR for Android and add a Quest-compatible XR Origin/tracked camera rig as described in [Docs/QUEST_SETUP.md](Docs/QUEST_SETUP.md).
 6. Press Play to test the local quiz using the mouse, then build and test on a physical Quest after XR setup.
 
-See [Docs/HAND_TRACKING.md](Docs/HAND_TRACKING.md) for Quest hand-tracking setup and testing.
+See [Docs/HAND_TRACKING.md](Docs/HAND_TRACKING.md) for Quest hand-tracking setup and testing, and [Docs/VOICE_CHAT.md](Docs/VOICE_CHAT.md) for Vivox setup and Fishing Frenzy match voice.
 
 ## Planned game features
 
@@ -51,7 +52,7 @@ See [Docs/STATUS.md](Docs/STATUS.md) for what is implemented and what remains.
 
 ## GitHub Actions build workflow
 
-The repository now includes an Android ARM64 build workflow. It runs on pushes and pull requests to `main`, and can also be run manually. Before a build can pass, configure Unity license secrets as explained in [Docs/GITHUB_ACTIONS.md](Docs/GITHUB_ACTIONS.md). A successful run uploads the APK as a 14-day Actions artifact.
+The repository includes a manual-only Android ARM64 build workflow. Start it from the **Actions** tab when you are ready to test a build. Before a build can pass, configure Unity license secrets as explained in [Docs/GITHUB_ACTIONS.md](Docs/GITHUB_ACTIONS.md). A successful run uploads the APK as a 14-day Actions artifact.
 
 The current output is an Android prototype, not a verified VR release; OpenXR and the tracked Quest camera rig still need to be configured and tested.
 
