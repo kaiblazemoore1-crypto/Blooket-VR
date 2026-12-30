@@ -4,13 +4,11 @@ The workflow file is `.github/workflows/build-quest-apk.yml`.
 
 ## What triggers a build
 
-- Pushes to `main` that change files under `Assets/`, `Packages/`, `ProjectSettings/`, or this workflow file
-- Pull requests targeting `main` with those same changed paths
-- A manual run from the repository's **Actions** tab
+- A manual run from the repository's **Actions** tab (**Actions → Build Blooket VR Unofficial APK → Run workflow**)
 
-Documentation-only commits (for example, changes under `Docs/` or to `README.md`) do not start an APK build.
+The workflow is intentionally manual-only while the Unity project and Quest runtime are being validated. New commits do not automatically queue or cancel an APK build.
 
-The job uses GameCI Unity Builder to run the Unity Editor in CI, generate the startup prototype scene, and build an Android ARM64 IL2CPP APK. The APK is uploaded as an artifact named `Blooket-VR-Unofficial-Android-ARM64-Prototype` and is retained for 14 days.
+The job uses GameCI Unity Builder to run the Unity Editor in CI, configure the Android ARM64/OpenXR player, generate the startup scene, and build an IL2CPP APK. The APK is uploaded as an artifact named `Blooket-VR-Unofficial-Quest3-APK` and is retained for 14 days.
 
 ## Configure Unity credentials (required)
 
@@ -46,15 +44,16 @@ Use the method matching the license type. Do not post these values in an issue, 
 After a successful run:
 
 1. Open the repository's **Actions** tab.
-2. Select the completed **Build Android ARM64 APK** run.
-3. Under **Artifacts**, download `Blooket-VR-Unofficial-Android-ARM64-Prototype`.
+2. Select the completed **Build Blooket VR Unofficial APK** run.
+3. Under **Artifacts**, download `Blooket-VR-Unofficial-Quest3-APK`.
 4. Extract the artifact archive to get `Blooket-VR-Unofficial-Quest3.apk`.
 
-The artifact is currently a prototype Android ARM64 build. It is not yet a verified Quest VR release: OpenXR Android loader configuration and a tracked Quest XR camera rig still need to be added and tested on a physical headset.
+The artifact is a development APK. It is not a verified release until the build is Unity-compiled and tested on a physical headset. Vivox voice also requires the Unity project to be linked to a Dashboard project with Vivox enabled.
 
 ## Build troubleshooting
 
 - **Missing secrets:** configure the three secrets for the matching license type above.
 - **Unity activation failure:** confirm the license file is active and matches the account credentials. Follow GameCI's activation guide.
 - **Package or compile failure:** open the project in Unity 2022.3 LTS and resolve compile/import errors; the CI log contains the failing step and Unity editor output.
-- **XR not active in headset:** the current CI APK has no configured production Quest XR rig yet. This requires a separate XR setup milestone; a successful Android compile alone does not prove VR functionality.
+- **XR not active in headset:** verify OpenXR Android loader and Meta Quest features are enabled by the build entry point; a successful Android compile alone does not prove VR functionality.
+- **Vivox is not connecting:** link the Unity project to a Unity Dashboard project, enable Vivox Voice and Text Chat, and set its Environment to Automatic. See [VOICE_CHAT.md](VOICE_CHAT.md).
