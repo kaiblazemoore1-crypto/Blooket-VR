@@ -10,6 +10,9 @@ Last updated: first local-playable prototype source committed
 - Five sample general-knowledge questions with answer explanations
 - Mouse-based Editor interaction
 - XR controller pose conversion, visible controller ray, and trigger/primary-button selection foundation
+- Quest hand-rendering component: articulated tracked-joint hands via XR Hands, plus simple visible hand models attached to controllers as fallback
+- XR Hands 1.4.2 dependency for Unity 2022.3
+- Android manifest declares optional Quest hand-tracking support
 - Local PlayerPrefs token wallet and personal-best score
 - Tokens awarded after a completed match
 - One free daily token reward claim, with no paid spins or paid random rewards
@@ -23,8 +26,10 @@ Last updated: first local-playable prototype source committed
 - Configure and enable OpenXR for Android in Project Settings
 - Add/configure a Quest-compatible XR Origin and tracked Main Camera
 - Enable the Meta Quest controller interaction profile
+- Enable Hand Tracking Subsystem and Meta Quest Support in Android OpenXR settings
+- Confirm merged Android manifest contains the Quest hand-tracking permission and optional feature
 - Set Android ARM64 build target and Quest-compatible player settings
-- Resolve any compile/runtime issues discovered by Unity and test controller rays on a physical Quest 3
+- Resolve any compile/runtime issues discovered by Unity and test controller rays and both hand-rendering modes on a physical Quest 3
 
 ## Not implemented yet
 
