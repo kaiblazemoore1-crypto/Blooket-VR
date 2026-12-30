@@ -90,13 +90,22 @@ namespace BlooketVRUnofficial
             gameCamera = Camera.main;
             if (gameCamera == null)
             {
+                var trackingOrigin = new GameObject("XR Tracking Origin");
+                trackingOrigin.transform.position = new Vector3(0f, 0f, -5.4f);
+
                 var cameraObject = new GameObject("Main Camera");
                 cameraObject.tag = "MainCamera";
+                cameraObject.transform.SetParent(trackingOrigin.transform, false);
+                cameraObject.transform.localPosition = new Vector3(0f, 1.65f, 0f);
+                cameraObject.transform.localRotation = Quaternion.identity;
+
                 gameCamera = cameraObject.AddComponent<Camera>();
                 cameraObject.AddComponent<AudioListener>();
-                cameraObject.transform.position = new Vector3(0f, 1.65f, -5.4f);
-                cameraObject.transform.rotation = Quaternion.identity;
+                cameraObject.AddComponent<XrHeadPoseDriver>();
                 gameCamera.fieldOfView = 68f;
+                gameCamera.nearClipPlane = 0.03f;
+                gameCamera.farClipPlane = 100f;
+                gameCamera.stereoTargetEye = StereoTargetEyeMask.Both;
             }
 
             if (FindObjectOfType<Light>() == null)
