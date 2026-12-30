@@ -14,8 +14,9 @@ using UnityEngine.Android;
 namespace BlooketVRUnofficial
 {
     /// <summary>
-    /// Match-scoped Vivox voice chat. Fishing Frenzy uses a non-positional
-    /// group channel, so all players in the same match hear each other equally.
+    /// Match-scoped Vivox voice chat shared by every game mode. Each live match
+    /// gets one non-positional group channel, so everyone in the match can hear
+    /// everyone else regardless of map, dock, team, or position.
     /// The microphone starts muted. Hold the left controller grip to talk.
     /// </summary>
     public sealed class VivoxVoiceChatManager : MonoBehaviour
@@ -92,10 +93,11 @@ namespace BlooketVRUnofficial
         }
 
         /// <summary>
-        /// Joins the shared voice room for this match. Every player in the
-        /// match must receive the same matchId from the host/lobby system.
+        /// Joins the shared voice room for any game mode. The multiplayer
+        /// backend must supply the same unique matchId and modeId to every
+        /// client in this match. Audio is intentionally non-positional.
         /// </summary>
-        public async Task<bool> JoinFishingFrenzyAsync(string matchId, string displayName)
+        public async Task<bool> JoinMatchVoiceAsync(string modeId, string matchId, string displayName)
         {
             if (string.IsNullOrWhiteSpace(matchId))
             {
@@ -108,7 +110,7 @@ namespace BlooketVRUnofficial
 
             try
             {
-                channelName = MakeMatchChannelName(matchId);
+                channelName = MakeMatchChannelName(modeId, matchId);
             }
             catch (Exception exception)
             {
@@ -142,10 +144,10 @@ namespace BlooketVRUnofficial
                 joinCompletion = new TaskCompletionSource<bool>();
 
                 SetMicrophoneMuted(true);
-                SetStatus("Joining Fishing Frenzy voice room...");
+                SetStatus("Joining " + CleanModeId(modeId) + " voice room...");
 
-                // Non-positional group audio is intentional: all dock players
-                // can speak to and hear every other player in this match.
+                // Non-positional group audio is intentional: all players in
+                // every game mode can speak to and hear everyone in the match.
                 await VivoxService.Instance.JoinGroupChannelAsync(
                     channelName,
                     ChatCapability.AudioOnly);
@@ -153,7 +155,7 @@ namespace BlooketVRUnofficial
                 Task timeout = Task.Delay(TimeSpan.FromSeconds(20));
                 Task completed = await Task.WhenAny(joinCompletion.Task, timeout);
                 if (completed == timeout)
-                    throw new TimeoutException("Timed out joining the Fishing Frenzy voice room.");
+                    throw new TimeoutException("Timed out joining the match voice room.");
 
                 return await joinCompletion.Task;
             }
@@ -166,6 +168,12 @@ namespace BlooketVRUnofficial
                 SetStatus("Voice chat unavailable: " + exception.Message);
                 return false;
             }
+        }
+
+        /// <summary>Compatibility wrapper for the Fishing Frenzy dock scene.</summary>
+        public Task<bool> JoinFishingFrenzyAsync(string matchId, string displayName)
+        {
+            return JoinMatchVoiceAsync("fishing-frenzy", matchId, displayName);
         }
 
         public async Task LeaveMatchVoiceAsync()
@@ -500,21 +508,35 @@ namespace BlooketVRUnofficial
         }
 #endif
 
-        private static string MakeMatchChannelName(string matchId)
+        private static string MakeMatchChannelName(string modeId, string matchId)
         {
-            string safe = new string(matchId
+            string safeMode = CleanModeId(modeId);
+            string safeMatch = new string(matchId
                 .ToLowerInvariant()
                 .Where(character => (character >= 'a' && character <= 'z') ||
                                     (character >= '0' && character <= '9'))
-                .Take(32)
+                .Take(40)
                 .ToArray());
 
-            if (safe.Length < 4)
+            if (safeMatch.Length < 12)
                 throw new ArgumentException(
-                    "The match ID must contain at least four letters or digits.",
+                    "The match ID must be a unique session identifier with at least 12 letters or digits.",
                     nameof(matchId));
 
-            return "bvr-fishing-" + safe;
+            return "bvr-" + safeMode + "-" + safeMatch;
+        }
+
+        private static string CleanModeId(string value)
+        {
+            string safe = new string((value ?? "game")
+                .ToLowerInvariant()
+                .Where(character => (character >= 'a' && character <= 'z') ||
+                                    (character >= '0' && character <= '9') ||
+                                    character == '-')
+                .Take(18)
+                .ToArray());
+
+            return string.IsNullOrEmpty(safe) ? "game" : safe;
         }
 
         private static string CleanDisplayName(string value)
