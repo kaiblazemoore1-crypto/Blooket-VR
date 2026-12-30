@@ -11,8 +11,8 @@ on:
 permissions:
   contents: read
 
-# Manual-only while the project is being repaired. A unique group means this
-# workflow will not cancel another build or another workflow.
+# Manual-only while the Unity prototype is being repaired. Never cancel
+# another queued/running build when a new build is requested.
 concurrency:
   group: blooket-vr-apk-${{ github.run_id }}
   cancel-in-progress: false
@@ -24,12 +24,12 @@ jobs:
     timeout-minutes: 120
 
     steps:
-      - name: Check out source
+      - name: Checkout Unity project (actions/checkout@v4)
         uses: actions/checkout@v4
         with:
           lfs: true
 
-      - name: Verify project files
+      - name: Validate Unity project and Quest build inputs
         shell: bash
         run: |
           set -euo pipefail
@@ -39,12 +39,15 @@ jobs:
           test -f Assets/Scripts/QuizQuestRuntime.cs
           test -f Assets/Scripts/VisibleXRHands.cs
           test -f Assets/Scripts/VivoxVoiceChatManager.cs
+          test -f Assets/Scripts/MatchVoiceSession.cs
           test -f Assets/Scripts/FishingFrenzyVoiceRoom.cs
+          grep -q 'm_EditorVersion: 2022.3.22f1' ProjectSettings/ProjectVersion.txt
+          grep -q '"com.unity.xr.openxr": "1.11.0"' Packages/manifest.json
           grep -q '"com.unity.services.vivox": "16.11.0"' Packages/manifest.json
           grep -q '"com.unity.services.authentication": "3.3.3"' Packages/manifest.json
-          echo "Unity XR and Vivox project files are present."
+          echo "Validated Unity 2022.3.22f1, OpenXR, Quest runtime scripts, and Vivox voice chat."
 
-      - name: Verify Unity license secrets
+      - name: Verify Unity license and account secrets
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -61,8 +64,9 @@ jobs:
             echo "::error::Add UNITY_EMAIL and UNITY_PASSWORD to repository Actions secrets."
             exit 1
           fi
+          echo "Unity licensing secrets are present."
 
-      - name: Cache Unity imports
+      - name: Restore Unity Library cache (actions/cache@v4)
         uses: actions/cache@v4
         with:
           path: Library
@@ -70,7 +74,7 @@ jobs:
           restore-keys: |
             unity-library-2022.3.22f1-android-
 
-      - name: Build Quest APK
+      - name: Build Quest 3 ARM64 debug APK (Unity 2022.3.22f1)
         uses: game-ci/unity-builder@v6
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -83,7 +87,7 @@ jobs:
           buildMethod: BlooketVRUnofficial.Editor.QuestAndroidBuilder.Build
           allowDirtyBuild: true
 
-      - name: Verify APK output
+      - name: Verify generated APK and calculate SHA-256
         shell: bash
         run: |
           set -euo pipefail
@@ -93,7 +97,7 @@ jobs:
           echo "APK created: $APK"
           sha256sum "$APK" | tee Builds/SHA256SUMS.txt
 
-      - name: Upload Quest APK
+      - name: Upload Quest APK artifact (actions/upload-artifact@v4)
         uses: actions/upload-artifact@v4
         with:
           name: Blooket-VR-Unofficial-Quest3-APK
