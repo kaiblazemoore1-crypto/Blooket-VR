@@ -17,7 +17,7 @@ The first playable prototype source is now in the repository:
 - Local token wallet and personal-best score
 - Match completion token rewards
 - One free daily token reward claim
-- Vivox match voice-chat integration for Fishing Frenzy, with a circular dock layout, push-to-talk, local mute controls, and player block hooks
+- Fishing Frenzy dock-circle preview in the game-mode menu, plus Vivox match voice-chat integration with push-to-talk, local mute controls, and player block hooks
 
 This is an early source-code milestone, not a finished APK. The project has **not yet been opened or compiled in Unity**, and controller alignment has **not yet been tested on a Quest headset**.
 
