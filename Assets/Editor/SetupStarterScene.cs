@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using BlooketVRUnofficial;
 
 namespace BlooketVRUnofficial.Editor
 {
