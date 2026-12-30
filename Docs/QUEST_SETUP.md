@@ -20,7 +20,7 @@ The scripts include controller-pose ray input using Unity XR input devices, but 
 4. Add a Quest-compatible XR Origin / tracked camera rig to the startup scene, with the tracked camera tagged as MainCamera.
 5. Make sure the XR camera rig's tracking origin and controller poses are configured by the XR provider.
 6. Set the Android package identifier, minimum API level, ARM64 architecture, and Quest-compatible graphics settings.
-7. Build and test on a physical Meta Quest 3. The controller trigger/primary-button mapping and pointer alignment must be validated on the headset.
+7. Build and test on a physical Meta Quest 3. The controller trigger mapping and pointer alignment must be validated on the headset.
 
 The runtime creates a fallback camera only for basic Editor testing. A real Quest build needs a properly configured XR camera rig; this repository does not yet include a configured Meta XR scene rig. Unity's OpenXR package must also be enabled for the Android target in Project Settings; adding the package to the manifest alone does not enable the provider.
 
@@ -31,7 +31,7 @@ See [HAND_TRACKING.md](HAND_TRACKING.md) for setup. The runtime displays articul
 ## Prototype controls
 
 - Editor: click the 3D buttons in the Game view.
-- Quest: point either controller's visible ray at a 3D button and press the controller trigger or primary button.
+- Quest: point either controller's visible laser line at a 3D button and squeeze that controller's index trigger. A small aim dot appears when the ray is over a selectable button.
 - Quiz Rush: 100 points per correct answer.
 - Treasure Trivia: 150 points per correct answer.
 - Finish a round to earn local tokens; a completed perfect round receives a small bonus.
