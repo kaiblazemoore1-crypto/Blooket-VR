@@ -8,27 +8,35 @@
 4. In Unity, choose **Blooket VR Unofficial → Create Starter Scene**.
 5. Open `Assets/Scenes/Main.unity` if it is not already open, then press Play.
 
-The prototype generates its lobby and quiz UI at runtime. In the Editor, click buttons with the mouse.
+The prototype generates its lobby and 3D quiz interface at runtime. In the Editor, click buttons with the mouse.
 
 ## Configure Quest XR before building
 
-The scripts include controller-pose ray input using Unity's XR input devices, but a headset runtime and XR camera rig still need to be configured in the Unity project.
+The scripts include controller-pose ray input using Unity XR input devices, but a headset runtime and XR camera rig still need to be configured in the Unity project.
 
-1. Install/configure the Meta Quest support package or Unity OpenXR support for Meta Quest.
+1. Install/configure Meta Quest support or Unity OpenXR support for Meta Quest.
 2. In Project Settings → XR Plug-in Management, enable OpenXR for Android.
-3. In OpenXR settings, enable the Meta Quest feature group and controller interaction profiles appropriate for the headset.
-4. Add an XR Origin / tracked camera rig to the startup scene, with the Main Camera tagged as MainCamera.
-5. Set the Android package identifier, minimum API level, ARM64 architecture, and Quest-compatible graphics settings.
-6. Build and test on a physical Meta Quest 3. The prototype's ray input should be validated against the final controller bindings.
+3. In OpenXR settings, enable the Meta Quest feature group and add the Meta Quest Touch controller interaction profile.
+4. Add a Quest-compatible XR Origin / tracked camera rig to the startup scene, with the tracked camera tagged as MainCamera.
+5. Make sure the XR camera rig's tracking origin and controller poses are configured by the XR provider.
+6. Set the Android package identifier, minimum API level, ARM64 architecture, and Quest-compatible graphics settings.
+7. Build and test on a physical Meta Quest 3. The controller trigger/primary-button mapping and pointer alignment must be validated on the headset.
 
-The runtime creates a fallback camera only for basic Editor testing. A real Quest build needs a properly configured XR camera rig; this repository does not yet include a configured Meta XR scene rig.
+The runtime creates a fallback camera only for basic Editor testing. A real Quest build needs a properly configured XR camera rig; this repository does not yet include a configured Meta XR scene rig. Unity's OpenXR package must also be enabled for the Android target in Project Settings; adding the package to the manifest alone does not enable the provider.
 
-## Current prototype controls
+## Prototype controls
 
-- Editor: point the Game view at the panel and click the 3D buttons.
-- Quest: point either controller at a 3D button and use the configured trigger or primary button.
-- The first playable flow is a local five-question quiz with score feedback and results.
+- Editor: click the 3D buttons in the Game view.
+- Quest: point either controller's visible ray at a 3D button and press the controller trigger or primary button.
+- Quiz Rush: 100 points per correct answer.
+- Treasure Trivia: 150 points per correct answer.
+- Finish a round to earn local tokens; a completed perfect round receives a small bonus.
+- The main menu offers one free daily token reward claim. It uses local device storage and is not server-validated.
+
+## Current data and persistence
+
+The starter question set is stored in `Assets/Scripts/QuizQuestionData.cs`. Local tokens, personal-best score, and daily reward claim date are saved using Unity PlayerPrefs on the device.
 
 ## Not implemented yet
 
-Online rooms, room codes, accounts, cloud saves, community publishing, player-to-player networking, leaderboards, token persistence, shop transactions, a daily reward timer, and the final character/animation assets are not implemented. The UI marks online play as coming soon rather than pretending it is available.
+Online rooms, room codes, accounts, cloud saves, community publishing, player-to-player networking, leaderboards, persistent cross-device inventory, a cosmetic marketplace, and the final character/animation assets are not implemented. The online-play button is marked as coming soon rather than pretending it is available.
