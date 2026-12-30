@@ -1,21 +1,33 @@
 # Blooket VR Unofficial
 
-An unofficial, fan-made educational quiz game concept for standalone VR, initially targeting Meta Quest 3.
+An unofficial, fan-made educational quiz game project for standalone VR, initially targeting Meta Quest 3.
 
-> **Unofficial project:** This is an independent project and is not affiliated with, endorsed by, or sponsored by Blooket. It will use original code, original 3D assets, and an original interface. It will not use Blooket's private services, accounts, or proprietary assets.
+> **Unofficial project:** This is an independent project and is not affiliated with, endorsed by, or sponsored by Blooket. It uses original code and is intended to use original 3D assets, game modes, and interface design. It does not connect to private Blooket services or use Blooket accounts.
 
-## Project goal
+## Current build status
 
-Build a playable standalone VR quiz game with the familiar broad workflow of choosing or creating question sets, selecting a game mode, playing with others, and reviewing results. The VR experience will be designed around hands-on controllers and comfortable room-scale interfaces.
+The first Unity prototype foundation is committed. It includes a runtime-generated lobby, a game-mode picker, a five-question local quiz, answer feedback, score tracking, and a results screen. It supports mouse interaction for Editor testing and includes a first-pass XR controller ray input path.
+
+This is source code, not a finished APK. The Unity project has not yet been opened, compiled, or tested on a physical Quest headset.
 
 ## Target platform
 
 - Meta Quest 3 standalone
-- Unity Android build
+- Unity 2022.3 LTS baseline
 - Android ARM64 (arm64-v8a)
 - Installable APK as the intended release format
 
-## Planned features
+## Quick start
+
+1. Install Unity 2022.3 LTS with Android Build Support, Android SDK & NDK Tools, and OpenJDK.
+2. Clone this repository and open it in Unity Hub.
+3. Allow Unity Package Manager to resolve `Packages/manifest.json`.
+4. Choose **Blooket VR Unofficial → Create Starter Scene** from the Unity menu.
+5. Press Play to test the local quiz using the mouse.
+
+See [Docs/QUEST_SETUP.md](Docs/QUEST_SETUP.md) for Quest XR setup and controller testing notes.
+
+## Planned game features
 
 - VR lobby, player profiles, and room browser
 - Host and join multiplayer rooms using room codes
@@ -25,41 +37,20 @@ Build a playable standalone VR quiz game with the familiar broad workflow of cho
 - Original block-style characters and cosmetic customization
 - Earnable tokens for match participation and wins
 - Cosmetic marketplace using earned in-game currency
-- A free daily reward wheel with cosmetic/gameplay rewards; no paid random-reward purchases
-- Event modifiers and visual celebrations, such as bonus-token rounds
+- A free daily reward wheel; no paid random-reward purchases
+- Special event modifiers and bonus-round effects
 - Match history, stats, and leaderboards
 
-Feature descriptions are goals, not claims that these systems are already implemented.
-
-## Development status
-
-**Initial repository foundation.** The repository currently contains the project brief. The Unity game, online services, and signed Quest APK still need to be implemented, configured, built, and tested on-device.
-
-## Technical direction
-
-- Unity with OpenXR / Meta Quest support
-- Android ARM64 player build
-- Separated systems for questions, match flow, rooms, profiles, inventory, rewards, and community content
-- A separately hosted backend for real online accounts and multiplayer; local prototype functionality can be developed before the online service is ready
-- GitHub for source control and, once Unity project and build credentials are configured, automated build artifacts
+Planned features are not claims that the systems are already implemented. See [Docs/STATUS.md](Docs/STATUS.md).
 
 ## Build and release
 
 The intended release artifact is:
 
-\`Builds/Blooket-VR-Unofficial-Quest3.apk\`
+`Builds/Blooket-VR-Unofficial-Quest3.apk`
 
-A GitHub Actions workflow cannot produce a valid Unity APK until the Unity project, Android build settings, Unity license configuration, and Android signing configuration are in place. Signing secrets should be stored in GitHub Actions secrets, never committed to this repository.
+A valid Quest APK still requires XR project configuration, Android ARM64 build settings, a Unity build environment/license, signing configuration, and physical-device testing. No APK has been built yet. Signing secrets should be stored in GitHub Actions secrets, never committed to this repository.
 
 ## Intellectual property and service boundaries
 
-The project may take inspiration from the general idea of educational quiz games, but it must not copy Blooket's logo, proprietary art, exact interface, characters, or source code. It will use its own game modes, names, assets, and backend. It will not attempt to connect to or impersonate private Blooket servers.
-
-## Roadmap
-
-1. Establish the Unity Quest project and a working VR lobby.
-2. Implement question-set data, quiz flow, and a first playable original game mode.
-3. Add room hosting/joining and a real multiplayer backend.
-4. Add the creator, browser, character customization, and earnable rewards.
-5. Add further game modes, events, progression, and polish.
-6. Configure Android signing, build the Quest APK, and test on Meta Quest 3.
+This is an unofficial fan project. It may use the broad concept of educational quiz games, but it must not copy Blooket's logo, proprietary art, exact interface, characters, or source code. It will use its own game modes, names, assets, and backend. It will not attempt to access or impersonate private Blooket servers.
