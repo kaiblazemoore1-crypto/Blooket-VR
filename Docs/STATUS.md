@@ -17,10 +17,12 @@ Last updated: first local-playable prototype source committed
 - Tokens awarded after a completed match
 - One free daily token reward claim, with no paid spins or paid random rewards
 - Unity menu command to create a starter scene and add it to Build Settings
+- GitHub Actions APK workflow with path filters and non-cancelling run concurrency
 - Quest setup notes and Unity .gitignore
 
 ## Required before a first headset test
 
+- Verify the GitHub Actions runner starts and configure required Unity licensing secrets
 - Open the repository in Unity 2022.3 LTS and allow Package Manager to resolve
 - Run **Blooket VR Unofficial → Create Starter Scene**
 - Configure and enable OpenXR for Android in Project Settings
