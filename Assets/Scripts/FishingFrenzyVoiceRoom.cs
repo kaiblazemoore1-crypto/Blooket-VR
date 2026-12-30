@@ -19,6 +19,7 @@ namespace BlooketVRUnofficial
 
         private readonly List<Transform> dockSpawns = new List<Transform>();
         private Material dockMaterial;
+        private Material waterMaterial;
         private TextMesh statusLabel;
         private TextMesh controlsLabel;
         private TextMesh muteButtonLabel;
