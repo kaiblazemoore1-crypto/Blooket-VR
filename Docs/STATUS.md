@@ -1,27 +1,39 @@
 # Development status
 
-Last updated: initial playable-prototype scaffolding
+Last updated: first local-playable prototype source committed
 
-## Added to the repository
+## Implemented in source
 
-- Unity 2022.3 project baseline and XR package manifest
-- Starter question model and five sample questions
-- Runtime-created lobby, game mode picker, local quiz loop, score feedback, and results screen
-- Mouse input for Editor prototype testing
-- XR controller pose and ray-based button input foundation
-- Unity menu command that creates a starter scene and adds it to Build Settings
+- Unity 2022.3 baseline with XR Plugin Management 4.4.0 and OpenXR 1.11.0 package references
+- Runtime-generated lobby and original 3D panel/button UI
+- Two local quiz variants: Quiz Rush (100 points per correct answer) and Treasure Trivia (150 points per correct answer)
+- Five sample general-knowledge questions with answer explanations
+- Mouse-based Editor interaction
+- XR controller pose conversion, visible controller ray, and trigger/primary-button selection foundation
+- Local PlayerPrefs token wallet and personal-best score
+- Tokens awarded after a completed match
+- One free daily token reward claim, with no paid spins or paid random rewards
+- Unity menu command to create a starter scene and add it to Build Settings
 - Quest setup notes and Unity .gitignore
 
-## Still required
+## Required before a first headset test
 
-- Open and validate the project in Unity 2022.3 LTS
-- Resolve package versions in the Unity Editor
-- Configure and test Meta Quest OpenXR and the XR Origin/camera rig
-- Fix any Unity compile/runtime issues discovered in Editor or on headset
-- Add original 3D avatar models, animations, audio, and polished world art
-- Implement question-set editor and persistence
-- Implement authentication, backend, matchmaking, and real synchronized multiplayer
-- Add inventory, cosmetic marketplace, and free daily rewards
-- Add Android ARM64 build configuration, signing, and physical-device QA
+- Open the repository in Unity 2022.3 LTS and allow Package Manager to resolve
+- Run **Blooket VR Unofficial → Create Starter Scene**
+- Configure and enable OpenXR for Android in Project Settings
+- Add/configure a Quest-compatible XR Origin and tracked Main Camera
+- Enable the Meta Quest controller interaction profile
+- Set Android ARM64 build target and Quest-compatible player settings
+- Resolve any compile/runtime issues discovered by Unity and test controller rays on a physical Quest 3
 
-No APK has been built or tested yet.
+## Not implemented yet
+
+- A validated Quest APK or release signing
+- Original production-quality 3D avatar models, cosmetics, animations, environment art, and audio
+- Question-set editor, JSON import/export, and persistent user-created sets
+- Online accounts, room codes, host/join, matchmaking, and synchronized multiplayer
+- Community level browsing and publishing
+- Cloud profiles, leaderboards, and authoritative server-side reward balances
+- Cosmetic shop, inventory equip flow, special event schedules, and animated daily wheel
+
+No APK has been built or tested yet. Source code is not yet Unity-compiled or headset-validated.
