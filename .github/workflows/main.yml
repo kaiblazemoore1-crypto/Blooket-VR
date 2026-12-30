@@ -1,132 +1,20 @@
-name: Build Blooket VR Quest 3 APK
+name: Build Blooket VR Godot Quest 3 APK
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
+    inputs:
+      build_label:
+        description: "Godot Quest 3 prototype build"
+        required: false
+        default: "Godot 4.8 Quest 3"
 
 permissions:
   contents: read
 
-# Each requested build gets its own group so a new push never cancels a build.
-concurrency:
-  group: blooket-vr-quest-build-${{ github.run_id }}
-  cancel-in-progress: false
-
 jobs:
-  build-apk:
-    name: Build Quest 3 Android ARM64 APK
+  migrate-to-godot:
+    name: Godot project is being configured
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-
     steps:
-      # 1. Same visible checkout stage style as the reference Actions screen.
-      - name: Run actions/checkout@v4
-        uses: actions/checkout@v4
-        with:
-          lfs: true
-
-      # 2. Unity replaces the other repository's Java/Gradle payload step.
-      # The exact project files are already checked out above; validate those
-      # files and do not download unrelated files from another repository.
-      - name: Verify exact Blooket VR Unity source payload
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          echo "Checking the checked-out Blooket VR Unity project..."
-
-          test -f ProjectSettings/ProjectVersion.txt
-          test -f Packages/manifest.json
-          test -f Assets/Editor/QuestAndroidBuilder.cs
-          test -f Assets/Scripts/QuizQuestRuntime.cs
-          test -f Assets/Scripts/VisibleXRHands.cs
-          test -f Assets/Scripts/VivoxVoiceChatManager.cs
-          test -f Assets/Scripts/MatchVoiceSession.cs
-          test -f Assets/Scripts/FishingFrenzyVoiceRoom.cs
-
-          grep -q 'm_EditorVersion: 2022.3.22f1' ProjectSettings/ProjectVersion.txt
-          grep -q '"com.unity.xr.openxr": "1.11.0"' Packages/manifest.json
-          grep -q '"com.unity.services.vivox": "16.11.0"' Packages/manifest.json
-          grep -q '"com.unity.services.authentication": "3.3.3"' Packages/manifest.json
-
-          echo "Exact Blooket VR source payload verified."
-          echo "Commit: ${GITHUB_SHA}"
-
-      # 3. Check Unity secrets before launching the Unity editor.
-      - name: Verify Unity build license
-        shell: bash
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
-        run: |
-          set -euo pipefail
-
-          if [[ -z "$UNITY_LICENSE" && -z "$UNITY_SERIAL" ]]; then
-            echo "::error::Missing UNITY_LICENSE (Unity Personal) or UNITY_SERIAL (Unity Professional)."
-            exit 1
-          fi
-
-          if [[ -z "$UNITY_LICENSE" && ( -z "$UNITY_EMAIL" || -z "$UNITY_PASSWORD" ) ]]; then
-            echo "::error::UNITY_EMAIL and UNITY_PASSWORD are required for serial-based Unity activation."
-            exit 1
-          fi
-
-          echo "Unity licensing secrets are present."
-
-      # 4. Restore the Unity import cache (the cache action also adds its
-      # automatic post-job save stage to the Actions log).
-      - name: Run actions/cache@v4
-        uses: actions/cache@v4
-        with:
-          path: Library
-          key: unity-2022.3.22f1-android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: |
-            unity-2022.3.22f1-android-
-
-      # 5. Unity's builder provides its own Android SDK/NDK/JDK toolchain.
-      # Do not add unrelated Gradle setup actions: this is a Unity project.
-      - name: Build debug APK
-        uses: game-ci/unity-builder@v6
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
-        with:
-          targetPlatform: Android
-          unityVersion: 2022.3.22f1
-          buildMethod: BlooketVRUnofficial.Editor.QuestAndroidBuilder.Build
-          allowDirtyBuild: true
-
-      # 6. Fail the workflow unless the expected APK really exists.
-      - name: Verify debug APK
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          APK="Builds/Blooket-VR-Unofficial-Quest3.apk"
-
-          if [[ ! -s "$APK" ]]; then
-            echo "::error::Unity did not create $APK."
-            exit 1
-          fi
-
-          echo "APK file:"
-          file "$APK"
-          echo "SHA-256:"
-          sha256sum "$APK" | tee Builds/SHA256SUMS.txt
-
-      # 7. Upload the APK so it can be downloaded from the completed run.
-      - name: Run actions/upload-artifact@v4
-        uses: actions/upload-artifact@v4
-        with:
-          name: Blooket-VR-Quest3-Debug-APK
-          path: |
-            Builds/Blooket-VR-Unofficial-Quest3.apk
-            Builds/SHA256SUMS.txt
-          if-no-files-found: error
-          retention-days: 14
+      - name: Explain migration stage
+        run: echo "The Godot project files are being added. The APK workflow will be enabled after the project and export preset are committed."
