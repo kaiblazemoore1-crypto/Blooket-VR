@@ -37,6 +37,7 @@ namespace BlooketVRUnofficial
         private bool eventsSubscribed;
         private bool pushToTalkHeld;
         private bool localMuted = true;
+        private bool muteAllOtherPlayers;
 
         private TaskCompletionSource<bool> joinCompletion;
 
@@ -192,6 +193,7 @@ namespace BlooketVRUnofficial
         /// <summary>Mute every other person locally (you stop hearing them).</summary>
         public void MuteAllOtherPlayers()
         {
+            muteAllOtherPlayers = true;
             foreach (VivoxParticipant participant in participants)
             {
                 if (participant == null) continue;
@@ -203,6 +205,7 @@ namespace BlooketVRUnofficial
 
         public void UnmuteAllOtherPlayers()
         {
+            muteAllOtherPlayers = false;
             foreach (VivoxParticipant participant in participants)
             {
                 if (participant == null) continue;
@@ -335,6 +338,11 @@ namespace BlooketVRUnofficial
                 return;
 
             participants.Add(participant);
+            if (muteAllOtherPlayers)
+            {
+                participant.MutePlayerLocally();
+                locallyMutedParticipants.Add(participant);
+            }
             ParticipantCountChanged?.Invoke(ParticipantCount);
         }
 
