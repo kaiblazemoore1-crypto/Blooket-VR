@@ -21,7 +21,9 @@ namespace BlooketVRUnofficial
         private Material dockMaterial;
         private TextMesh statusLabel;
         private TextMesh controlsLabel;
+        private TextMesh muteButtonLabel;
         private bool matchStarted;
+        private bool otherPlayersMuted;
 
         public int DockCount { get { return dockSpawns.Count; } }
 
@@ -29,6 +31,7 @@ namespace BlooketVRUnofficial
         {
             BuildDockCircle();
             CreateCenterSign();
+            CreateMuteOthersButton();
         }
 
         private void OnEnable()
@@ -51,6 +54,7 @@ namespace BlooketVRUnofficial
         {
             BuildDockCircle();
             CreateCenterSign();
+            CreateMuteOthersButton();
             VivoxVoiceChatManager voice = GetOrCreateVoiceManager();
             if (voice == null)
             {
@@ -132,8 +136,16 @@ namespace BlooketVRUnofficial
                 spawn.transform.SetParent(transform, true);
                 spawn.transform.position = dockPosition + (-outward * 0.5f) + Vector3.up * 0.9f;
                 spawn.transform.rotation = Quaternion.LookRotation(-outward, Vector3.up);
-                dockSpawns.Add(spawn.transform);
+                    dockSpawns.Add(spawn.transform);
             }
+
+            var water = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            water.name = "Fishing Frenzy Center Water";
+            water.transform.SetParent(transform, true);
+            water.transform.position = center + Vector3.down * 0.18f;
+            water.transform.localScale = new Vector3(dockRadius * 1.65f, 0.08f, dockRadius * 1.65f);
+            waterMaterial = water.GetComponent<Renderer>().material;
+            waterMaterial.color = new Color(0.10f, 0.40f, 0.58f);
         }
 
         private void CreateCenterSign()
@@ -167,6 +179,50 @@ namespace BlooketVRUnofficial
             controlsLabel.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
         }
 
+        private void CreateMuteOthersButton()
+        {
+            if (muteButtonLabel != null) return;
+
+            Vector3 buttonPosition = transform.position + Vector3.up * 0.95f;
+            var button = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            button.name = "Mute Other Players Button";
+            button.transform.position = buttonPosition;
+            button.transform.localScale = new Vector3(1.65f, 0.28f, 0.22f);
+            var renderer = button.GetComponent<Renderer>();
+            renderer.material = new Material(renderer.sharedMaterial);
+            renderer.material.color = new Color(0.35f, 0.18f, 0.18f);
+
+            var clickable = button.AddComponent<ClickableWorldButton>();
+            clickable.Initialize(ToggleMuteOthers);
+
+            var labelObject = new GameObject("Mute Other Players Label");
+            labelObject.transform.position = buttonPosition + Vector3.back * 0.13f;
+            muteButtonLabel = labelObject.AddComponent<TextMesh>();
+            muteButtonLabel.text = "MUTE OTHER PLAYERS";
+            muteButtonLabel.anchor = TextAnchor.MiddleCenter;
+            muteButtonLabel.alignment = TextAlignment.Center;
+            muteButtonLabel.characterSize = 0.055f;
+            muteButtonLabel.fontSize = 26;
+            muteButtonLabel.color = Color.white;
+            muteButtonLabel.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        }
+
+        private void ToggleMuteOthers()
+        {
+            otherPlayersMuted = !otherPlayersMuted;
+            VivoxVoiceChatManager voice = VivoxVoiceChatManager.Instance;
+            if (voice != null)
+            {
+                if (otherPlayersMuted)
+                    voice.MuteAllOtherPlayers();
+                else
+                    voice.UnmuteAllOtherPlayers();
+            }
+
+            if (muteButtonLabel != null)
+                muteButtonLabel.text = otherPlayersMuted ? "UNMUTE OTHER PLAYERS" : "MUTE OTHER PLAYERS";
+        }
+
         private void SubscribeToVoiceStatus()
         {
             if (VivoxVoiceChatManager.Instance != null)
@@ -179,8 +235,7 @@ namespace BlooketVRUnofficial
         private void UpdateVoiceStatus(string message)
         {
             if (statusLabel == null) return;
-            statusLabel.text = (matchStarted ? "FISHING FRENZY" : "FISHING FRENZY")
-                               + "\n" + message;
+            statusLabel.text = "FISHING FRENZY\n" + message;
         }
     }
 }
