@@ -13,6 +13,7 @@ The first playable prototype source is now in the repository:
 - Five sample questions with answer explanations
 - Mouse interaction for Editor testing
 - XR controller pose conversion, visible ray, and trigger/primary-button click foundation
+- Visible articulated Quest hand tracking, with controller-attached hand visuals as a fallback
 - Local token wallet and personal-best score
 - Match completion token rewards
 - One free daily token reward claim
@@ -34,6 +35,8 @@ This is an early source-code milestone, not a finished APK. The project has **no
 4. Choose **Blooket VR Unofficial → Create Starter Scene** from the Unity menu.
 5. Configure OpenXR for Android and add a Quest-compatible XR Origin/tracked camera rig as described in [Docs/QUEST_SETUP.md](Docs/QUEST_SETUP.md).
 6. Press Play to test the local quiz using the mouse, then build and test on a physical Quest after XR setup.
+
+See [Docs/HAND_TRACKING.md](Docs/HAND_TRACKING.md) for Quest hand-tracking setup and testing.
 
 ## Planned game features
 
