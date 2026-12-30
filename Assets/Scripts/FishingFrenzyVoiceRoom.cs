@@ -65,6 +65,8 @@ namespace BlooketVRUnofficial
 
             voice.StatusChanged -= UpdateVoiceStatus;
             voice.StatusChanged += UpdateVoiceStatus;
+            if (otherPlayersMuted)
+                voice.MuteAllOtherPlayers();
 
             matchStarted = true;
             UpdateVoiceStatus("Connecting match voice...");
@@ -189,6 +191,7 @@ namespace BlooketVRUnofficial
             button.name = "Mute Other Players Button";
             button.transform.position = buttonPosition;
             button.transform.localScale = new Vector3(1.65f, 0.28f, 0.22f);
+            button.transform.SetParent(transform, true);
             var renderer = button.GetComponent<Renderer>();
             renderer.material = new Material(renderer.sharedMaterial);
             renderer.material.color = new Color(0.35f, 0.18f, 0.18f);
@@ -197,6 +200,7 @@ namespace BlooketVRUnofficial
             clickable.Initialize(ToggleMuteOthers);
 
             var labelObject = new GameObject("Mute Other Players Label");
+            labelObject.transform.SetParent(transform, true);
             labelObject.transform.position = buttonPosition + Vector3.back * 0.13f;
             muteButtonLabel = labelObject.AddComponent<TextMesh>();
             muteButtonLabel.text = "MUTE OTHER PLAYERS";
