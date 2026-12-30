@@ -40,6 +40,7 @@ namespace BlooketVRUnofficial
         private bool muteAllOtherPlayers;
 
         private TaskCompletionSource<bool> joinCompletion;
+        private TaskCompletionSource<bool> loginCompletion;
 
         public string Status { get { return status; } }
         public bool IsLoggedIn { get { return isLoggedIn; } }
@@ -249,18 +250,30 @@ namespace BlooketVRUnofficial
             if (!VivoxService.Instance.IsInitialized)
                 await VivoxService.Instance.InitializeAsync();
 
+            // Subscribe before login: Vivox reports the accepted login through
+            // LoggedIn, not merely through the completion of the request call.
             SubscribeVivoxEvents();
 
-            if (!isLoggedIn)
+            if (!VivoxService.Instance.IsLoggedIn)
             {
+                loginCompletion = new TaskCompletionSource<bool>();
                 await VivoxService.Instance.LoginAsync(new LoginOptions
                 {
                     DisplayName = localDisplayName,
                     EnableTTS = false
                 });
-                isLoggedIn = true;
-                SetMicrophoneMuted(true);
+
+                Task timeout = Task.Delay(TimeSpan.FromSeconds(20));
+                Task completed = await Task.WhenAny(loginCompletion.Task, timeout);
+                if (completed == timeout || !await loginCompletion.Task)
+                    throw new TimeoutException("Timed out waiting for Vivox login confirmation.");
             }
+
+            isLoggedIn = VivoxService.Instance.IsLoggedIn;
+            if (!isLoggedIn)
+                throw new InvalidOperationException("Vivox login was not confirmed.");
+
+            SetMicrophoneMuted(true);
         }
 
         private void SubscribeVivoxEvents()
@@ -295,12 +308,14 @@ namespace BlooketVRUnofficial
         {
             isLoggedIn = true;
             SetMicrophoneMuted(true);
+            loginCompletion?.TrySetResult(true);
             SetStatus("Voice service signed in.");
         }
 
         private void OnLoggedOut()
         {
             isLoggedIn = false;
+            loginCompletion?.TrySetResult(false);
             currentChannel = null;
             requestedChannel = null;
             participants.Clear();
