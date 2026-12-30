@@ -9,6 +9,19 @@
 [Rr]ecordings/
 .vs/
 .idea/
+
+# Godot generated data
+.godot/
+.import/
+export.cfg
+build/
+*.translation
+
+# Android / Gradle generated data
+.gradle/
+android/.gradle/
+
+# Legacy Unity generated data retained only as migration reference
 *.csproj
 *.sln
 *.user
@@ -22,3 +35,7 @@
 *.VC.db
 *.apk
 *.aab
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
