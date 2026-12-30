@@ -9,7 +9,7 @@ Last updated: first local-playable prototype source committed
 - Two local quiz variants: Quiz Rush (100 points per correct answer) and Treasure Trivia (150 points per correct answer)
 - Five sample general-knowledge questions with answer explanations
 - Mouse-based Editor interaction
-- XR controller pose conversion, visible controller ray, and trigger/primary-button selection foundation
+- XR controller pose conversion, visible controller laser line with aim reticle and trigger-only selection
 - Quest hand-rendering component: articulated tracked-joint hands via XR Hands, plus simple visible hand models attached to controllers as fallback
 - XR Hands 1.4.2 dependency for Unity 2022.3
 - Android manifest declares optional Quest hand-tracking support
@@ -29,7 +29,7 @@ Last updated: first local-playable prototype source committed
 - Enable Hand Tracking Subsystem and Meta Quest Support in Android OpenXR settings
 - Confirm merged Android manifest contains the Quest hand-tracking permission and optional feature
 - Set Android ARM64 build target and Quest-compatible player settings
-- Resolve any compile/runtime issues discovered by Unity and test controller rays and both hand-rendering modes on a physical Quest 3
+- Resolve any compile/runtime issues discovered by Unity and test controller laser pointers, trigger selection, and both hand-rendering modes on a physical Quest 3
 
 ## Not implemented yet
 
