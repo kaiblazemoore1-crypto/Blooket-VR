@@ -4,9 +4,11 @@ The workflow file is `.github/workflows/build-quest-apk.yml`.
 
 ## What triggers a build
 
-- Every push to `main`
-- Pull requests targeting `main`
+- Pushes to `main` that change files under `Assets/`, `Packages/`, `ProjectSettings/`, or this workflow file
+- Pull requests targeting `main` with those same changed paths
 - A manual run from the repository's **Actions** tab
+
+Documentation-only commits (for example, changes under `Docs/` or to `README.md`) do not start an APK build.
 
 The job uses GameCI Unity Builder to run the Unity Editor in CI, generate the startup prototype scene, and build an Android ARM64 IL2CPP APK. The APK is uploaded as an artifact named `Blooket-VR-Unofficial-Android-ARM64-Prototype` and is retained for 14 days.
 
