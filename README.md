@@ -12,7 +12,7 @@ The first playable prototype source is now in the repository:
 - Quiz Rush and Treasure Trivia local quiz variants
 - Five sample questions with answer explanations
 - Mouse interaction for Editor testing
-- XR controller pose conversion, visible ray, and trigger/primary-button click foundation
+- XR controller pose conversion, visible laser line, aim marker, and trigger-only selection
 - Visible articulated Quest hand tracking, with controller-attached hand visuals as a fallback
 - Local token wallet and personal-best score
 - Match completion token rewards
