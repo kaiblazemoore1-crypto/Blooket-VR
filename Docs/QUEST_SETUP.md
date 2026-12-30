@@ -37,6 +37,10 @@ See [HAND_TRACKING.md](HAND_TRACKING.md) for setup. The runtime displays articul
 - Finish a round to earn local tokens; a completed perfect round receives a small bonus.
 - The main menu offers one free daily token reward claim. It uses local device storage and is not server-validated.
 
+## Fishing Frenzy voice chat
+
+See [VOICE_CHAT.md](VOICE_CHAT.md) for Unity Dashboard setup, Vivox configuration, match-channel behavior, and Quest microphone permissions. Fishing Frenzy uses one shared group voice channel per match. The microphone starts muted; hold the left controller grip to talk. The center button in the dock area mutes/unmutes other players locally. The multiplayer room backend must pass the same unique matchId to every player before the channel can connect the whole group.
+
 ## Current data and persistence
 
 The starter question set is stored in `Assets/Scripts/QuizQuestionData.cs`. Local tokens, personal-best score, and daily reward claim date are saved using Unity PlayerPrefs on the device.
