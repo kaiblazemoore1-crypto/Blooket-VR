@@ -1,46 +1,44 @@
-name: Build Android ARM64 APK
+name: Build Blooket VR Unofficial APK
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "Assets/**"
-      - "Packages/**"
-      - "ProjectSettings/**"
-      - ".github/workflows/build-quest-apk.yml"
-
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "Assets/**"
-      - "Packages/**"
-      - "ProjectSettings/**"
-      - ".github/workflows/build-quest-apk.yml"
-
   workflow_dispatch:
+    inputs:
+      build_label:
+        description: "Label for this prototype build"
+        required: false
+        default: "Quest 3 prototype"
 
 permissions:
   contents: read
 
-# Each APK build gets its own concurrency group. A later commit will not cancel
-# a running or queued build. Documentation-only commits do not trigger builds.
+# Manual-only while the project is being repaired. A unique group means this
+# workflow will not cancel another build or another workflow.
 concurrency:
-  group: android-apk-${{ github.run_id }}
+  group: blooket-vr-apk-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
-  build-android:
-    name: Unity Android ARM64 prototype
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
+  build-quest-apk:
+    name: Build Quest 3 Android ARM64 APK
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
 
     steps:
-      - name: Check out repository
+      - name: Check out source
         uses: actions/checkout@v4
         with:
           lfs: true
+
+      - name: Verify project files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f ProjectSettings/ProjectVersion.txt
+          test -f Packages/manifest.json
+          test -f Assets/Editor/QuestAndroidBuilder.cs
+          test -f Assets/Scripts/QuizQuestRuntime.cs
+          test -f Assets/Scripts/VisibleXRHands.cs
+          echo "Unity project files are present."
 
       - name: Verify Unity license secrets
         env:
@@ -48,26 +46,27 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        shell: bash
         run: |
-          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
-            echo "::error::Configure UNITY_EMAIL and UNITY_PASSWORD."
+          set -euo pipefail
+          if [[ -z "$UNITY_LICENSE" && -z "$UNITY_SERIAL" ]]; then
+            echo "::error::Add UNITY_LICENSE (Unity Personal) or UNITY_SERIAL (Unity Professional) to repository Actions secrets."
+            exit 1
+          fi
+          if [[ -z "$UNITY_EMAIL" || -z "$UNITY_PASSWORD" ]]; then
+            echo "::error::Add UNITY_EMAIL and UNITY_PASSWORD to repository Actions secrets."
             exit 1
           fi
 
-          if [ -z "$UNITY_LICENSE" ] && [ -z "$UNITY_SERIAL" ]; then
-            echo "::error::Configure UNITY_LICENSE or UNITY_SERIAL."
-            exit 1
-          fi
-
-      - name: Cache Unity Library
+      - name: Cache Unity imports
         uses: actions/cache@v4
         with:
           path: Library
-          key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          key: unity-library-2022.3.22f1-android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: |
-            Library-Android-
+            unity-library-2022.3.22f1-android-
 
-      - name: Build Android ARM64 APK
+      - name: Build Quest APK
         uses: game-ci/unity-builder@v6
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -76,14 +75,26 @@ jobs:
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
         with:
           targetPlatform: Android
-          unityVersion: auto
+          unityVersion: 2022.3.22f1
           buildMethod: BlooketVRUnofficial.Editor.QuestAndroidBuilder.Build
           allowDirtyBuild: true
 
-      - name: Upload APK artifact
+      - name: Verify APK output
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="Builds/Blooket-VR-Unofficial-Quest3.apk"
+          test -s "$APK"
+          file "$APK"
+          echo "APK created: $APK"
+          sha256sum "$APK" | tee Builds/SHA256SUMS.txt
+
+      - name: Upload Quest APK
         uses: actions/upload-artifact@v4
         with:
-          name: Blooket-VR-Unofficial-Android-ARM64-Prototype
-          path: Builds/Blooket-VR-Unofficial-Quest3.apk
+          name: Blooket-VR-Unofficial-Quest3-APK
+          path: |
+            Builds/Blooket-VR-Unofficial-Quest3.apk
+            Builds/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
