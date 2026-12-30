@@ -11,7 +11,7 @@ namespace BlooketVRUnofficial
     /// </summary>
     public class QuizQuestRuntime : MonoBehaviour
     {
-        private enum Screen { Menu, Modes, Quiz, Results, Sets, Locker }
+        private enum Screen { Menu, Modes, Quiz, Results, Sets, Locker, FishingPreview }
         private Screen screen = Screen.Menu;
 
         private readonly List<GameObject> dynamicObjects = new List<GameObject>();
@@ -181,8 +181,35 @@ namespace BlooketVRUnofficial
                 () => StartQuiz("Quiz Rush"));
             AddButton("TREASURE TRIVIA", new Vector3(1.25f, 1.25f, -0.18f), new Vector3(2.15f, 0.62f, 0.16f), buttonMaterial,
                 () => StartQuiz("Treasure Trivia"));
-            AddButton("BACK", new Vector3(0f, 0.35f, -0.18f), new Vector3(1.55f, 0.5f, 0.16f), buttonMaterial, ShowMenu);
-            AddFooter("Both modes use the starter question set in this first playable prototype.");
+            AddButton("FISHING FRENZY - DOCK PREVIEW", new Vector3(0f, 0.38f, -0.18f),
+                new Vector3(3.0f, 0.54f, 0.16f), accentMaterial, ShowFishingFrenzyPreview);
+            AddButton("BACK", new Vector3(0f, -0.28f, -0.18f), new Vector3(1.55f, 0.46f, 0.16f), buttonMaterial, ShowMenu);
+            AddFooter("Fishing Frenzy voice joins when online matchmaking supplies a shared match ID.");
+        }
+
+        private void ShowFishingFrenzyPreview()
+        {
+            screen = Screen.FishingPreview;
+            ClearDynamic();
+
+            CreatePanel("FISHING FRENZY", "Separate docks around one shared pool",
+                "VOICE STATUS: waiting for an online match");
+            AddText("Everyone in the same match will hear everyone else, from every dock.",
+                new Vector3(0f, 1.55f, -0.22f), 0.064f, Color.white, 34);
+
+            var dockRoot = new GameObject("Fishing Frenzy Dock Circle");
+            dockRoot.transform.position = new Vector3(0f, 0f, 0f);
+            dockRoot.AddComponent<FishingFrenzyVoiceRoom>();
+            dynamicObjects.Add(dockRoot);
+
+            AddButton("VOICE STATUS", new Vector3(-1.1f, 0.45f, -0.18f),
+                new Vector3(1.9f, 0.48f, 0.16f), buttonMaterial,
+                () => SetStatus(VivoxVoiceChatManager.Instance != null
+                    ? VivoxVoiceChatManager.Instance.Status
+                    : "Voice joins after an online room supplies its shared match ID."));
+            AddButton("BACK TO MODES", new Vector3(1.1f, 0.45f, -0.18f),
+                new Vector3(1.9f, 0.48f, 0.16f), accentMaterial, ShowModes);
+            AddFooter("Preview only • real voice requires online match IDs and player synchronization.");
         }
 
         private void StartQuiz(string mode)
