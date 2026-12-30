@@ -25,7 +25,7 @@ Online hosting/joining, published level browsing, cross-device accounts, voice c
 
 ### GitHub Actions APK build
 
-The workflow at `.github/workflows/android-apk.yml` builds an APK when manually dispatched. Add the following repository Actions secrets from a Unity license you are authorized to use:
+The workflow at `.github/workflows/main.yml` builds an APK when manually dispatched. Add the following repository Actions secrets from a Unity license you are authorized to use:
 
 - `UNITY_LICENSE`
 - `UNITY_EMAIL`
