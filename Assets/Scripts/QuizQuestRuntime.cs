@@ -16,6 +16,9 @@ namespace BlooketVRUnofficial
 
         private readonly List<GameObject> dynamicObjects = new List<GameObject>();
         private readonly List<QuizQuestionData> questions = new List<QuizQuestionData>();
+        private readonly List<InputDevice> controllerDevices = new List<InputDevice>();
+        private readonly Dictionary<int, LineRenderer> controllerPointers = new Dictionary<int, LineRenderer>();
+        private Material pointerMaterial;
         private int questionIndex;
         private int score;
         private int answered;
@@ -61,6 +64,9 @@ namespace BlooketVRUnofficial
             buttonMaterial = MakeMaterial(new Color(0.12f, 0.30f, 0.55f));
             accentMaterial = MakeMaterial(new Color(0.12f, 0.72f, 0.62f));
             floorMaterial = MakeMaterial(new Color(0.10f, 0.13f, 0.20f));
+            Shader lineShader = Shader.Find("Sprites/Default");
+            if (lineShader != null)
+                pointerMaterial = new Material(lineShader);
         }
 
         private Material MakeMaterial(Color color)
@@ -199,9 +205,10 @@ namespace BlooketVRUnofficial
             inputLocked = true;
             QuizQuestionData q = questions[questionIndex];
             bool correct = answerIndex == q.correctAnswerIndex;
+            int points = selectedMode == "Treasure Trivia" ? 150 : 100;
             if (correct)
             {
-                score += 100;
+                score += points;
                 answered++;
             }
 
@@ -210,7 +217,8 @@ namespace BlooketVRUnofficial
                 "Your score: " + score);
             AddButton("CONTINUE", new Vector3(0f, 0.62f, -0.18f), new Vector3(2.0f, 0.58f, 0.16f),
                 accentMaterial, NextQuestion);
-            AddFooter(correct ? "+100 points" : "Keep learning - every question is practice.");
+            AddFooter(correct ? ("+" + points + (selectedMode == "Treasure Trivia" ? " treasure points" : " points")) :
+                "Keep learning - every question is practice.");
         }
 
         private void NextQuestion()
@@ -341,24 +349,29 @@ namespace BlooketVRUnofficial
         {
             if (gameCamera == null) return;
 
-            var controllers = new List<InputDevice>();
-            InputDevices.GetDevicesWithCharacteristics(InputDeviceCharacteristics.Controller, controllers);
+            controllerDevices.Clear();
+            InputDevices.GetDevicesWithCharacteristics(InputDeviceCharacteristics.Controller, controllerDevices);
 
             InputDevice head = InputDevices.GetDeviceAtXRNode(XRNode.Head);
             Vector3 headLocalPosition = Vector3.zero;
+            Quaternion headLocalRotation = Quaternion.identity;
             head.TryGetFeatureValue(CommonUsages.devicePosition, out headLocalPosition);
-            Vector3 trackingOrigin = gameCamera.transform.position -
-                                     gameCamera.transform.rotation * headLocalPosition;
+            head.TryGetFeatureValue(CommonUsages.deviceRotation, out headLocalRotation);
 
-            foreach (InputDevice device in controllers)
+            // Convert controller poses from tracking space into world space.
+            Quaternion trackingOriginRotation = gameCamera.transform.rotation * Quaternion.Inverse(headLocalRotation);
+            Vector3 trackingOrigin = gameCamera.transform.position - trackingOriginRotation * headLocalPosition;
+
+            foreach (InputDevice device in controllerDevices)
             {
                 if (!device.isValid) continue;
                 if (!device.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 localPosition)) continue;
                 if (!device.TryGetFeatureValue(CommonUsages.deviceRotation, out Quaternion localRotation)) continue;
 
-                Vector3 worldPosition = trackingOrigin + gameCamera.transform.rotation * localPosition;
-                Quaternion worldRotation = gameCamera.transform.rotation * localRotation;
+                Vector3 worldPosition = trackingOrigin + trackingOriginRotation * localPosition;
+                Quaternion worldRotation = trackingOriginRotation * localRotation;
                 Ray ray = new Ray(worldPosition, worldRotation * Vector3.forward);
+                UpdateControllerPointer(device.deviceId, ray);
 
                 bool pressed = false;
                 device.TryGetFeatureValue(CommonUsages.triggerButton, out pressed);
@@ -377,11 +390,37 @@ namespace BlooketVRUnofficial
                 {
                     pressedDevices.Remove(device.deviceId);
                 }
-                Debug.DrawRay(ray.origin, ray.direction * 8f, Color.cyan);
             }
         }
 
         private readonly HashSet<int> pressedDevices = new HashSet<int>();
+
+        private void UpdateControllerPointer(int deviceId, Ray ray)
+        {
+            if (pointerMaterial == null) return;
+
+            if (!controllerPointers.TryGetValue(deviceId, out LineRenderer pointer) || pointer == null)
+            {
+                var pointerObject = new GameObject("Controller Ray " + deviceId);
+                pointer = pointerObject.AddComponent<LineRenderer>();
+                pointer.useWorldSpace = true;
+                pointer.positionCount = 2;
+                pointer.startWidth = 0.008f;
+                pointer.endWidth = 0.003f;
+                pointer.material = pointerMaterial;
+                pointer.startColor = new Color(0.2f, 0.95f, 0.85f, 0.9f);
+                pointer.endColor = new Color(0.2f, 0.95f, 0.85f, 0.15f);
+                pointer.numCapVertices = 4;
+                controllerPointers[deviceId] = pointer;
+            }
+
+            float length = 8f;
+            if (Physics.Raycast(ray, out RaycastHit hit, 12f))
+                length = hit.distance;
+
+            pointer.SetPosition(0, ray.origin);
+            pointer.SetPosition(1, ray.origin + ray.direction * length);
+        }
 
         private void TryClick(Ray ray)
         {
