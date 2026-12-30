@@ -1,0 +1,437 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.XR;
+using Unity.Services.Core;
+using Unity.Services.Authentication;
+using Unity.Services.Vivox;
+#if UNITY_ANDROID && !UNITY_EDITOR
+using UnityEngine.Android;
+#endif
+
+namespace BlooketVRUnofficial
+{
+    /// <summary>
+    /// Match-scoped Vivox voice chat. Fishing Frenzy uses a non-positional
+    /// group channel, so all players in the same match hear each other equally.
+    /// The microphone starts muted. Hold the left controller grip to talk.
+    /// </summary>
+    public sealed class VivoxVoiceChatManager : MonoBehaviour
+    {
+        public static VivoxVoiceChatManager Instance { get; private set; }
+
+        public event Action<string> StatusChanged;
+        public event Action<int> ParticipantCountChanged;
+
+        private readonly List<VivoxParticipant> participants = new List<VivoxParticipant>();
+        private readonly HashSet<VivoxParticipant> locallyMutedParticipants =
+            new HashSet<VivoxParticipant>();
+
+        private string currentChannel;
+        private string requestedChannel;
+        private string localDisplayName = "Player";
+        private string status = "Voice chat not connected";
+        private bool isLoggedIn;
+        private bool eventsSubscribed;
+        private bool pushToTalkHeld;
+        private bool localMuted = true;
+
+        private TaskCompletionSource<bool> joinCompletion;
+
+        public string Status { get { return status; } }
+        public bool IsLoggedIn { get { return isLoggedIn; } }
+        public bool IsInVoiceChannel { get { return !string.IsNullOrEmpty(currentChannel); } }
+        public bool IsMicrophoneMuted { get { return localMuted; } }
+        public int ParticipantCount { get { return participants.Count + (IsInVoiceChannel ? 1 : 0); } }
+        public IReadOnlyList<VivoxParticipant> Participants { get { return participants.AsReadOnly(); } }
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            Instance = this;
+            DontDestroyOnLoad(gameObject);
+        }
+
+        private void OnDestroy()
+        {
+            UnsubscribeVivoxEvents();
+            if (Instance == this)
+                Instance = null;
+        }
+
+        private void Update()
+        {
+            if (!IsInVoiceChannel || !isLoggedIn)
+                return;
+
+            bool held = ReadPushToTalkInput();
+            if (held == pushToTalkHeld)
+                return;
+
+            pushToTalkHeld = held;
+            SetMicrophoneMuted(!held);
+            SetStatus(held
+                ? "MIC LIVE - release left grip to mute"
+                : "MIC MUTED - hold left grip to talk");
+        }
+
+        /// <summary>
+        /// Joins the shared voice room for this match. Every player in the
+        /// match must receive the same matchId from the host/lobby system.
+        /// </summary>
+        public async Task<bool> JoinFishingFrenzyAsync(string matchId, string displayName)
+        {
+            if (string.IsNullOrWhiteSpace(matchId))
+            {
+                SetStatus("Voice chat needs a valid match ID.");
+                return false;
+            }
+
+            localDisplayName = CleanDisplayName(displayName);
+            string channelName;
+
+            try
+            {
+                channelName = MakeMatchChannelName(matchId);
+            }
+            catch (Exception exception)
+            {
+                SetStatus(exception.Message);
+                return false;
+            }
+
+            if (currentChannel == channelName)
+            {
+                SetStatus("Connected. Hold left grip to talk to everyone in this match.");
+                return true;
+            }
+
+            try
+            {
+                SetStatus("Requesting microphone permission...");
+                bool permissionGranted = await RequestMicrophonePermissionAsync();
+                if (!permissionGranted)
+                {
+                    SetStatus("Microphone permission was not granted. Voice chat is off.");
+                    return false;
+                }
+
+                SetStatus("Connecting to voice service...");
+                await EnsureVivoxReadyAsync();
+
+                if (!string.IsNullOrEmpty(currentChannel))
+                    await LeaveCurrentChannelAsync();
+
+                requestedChannel = channelName;
+                joinCompletion = new TaskCompletionSource<bool>();
+
+                SetMicrophoneMuted(true);
+                SetStatus("Joining Fishing Frenzy voice room...");
+
+                // Non-positional group audio is intentional: all dock players
+                // can speak to and hear every other player in this match.
+                await VivoxService.Instance.JoinGroupChannelAsync(
+                    channelName,
+                    ChatCapability.AudioOnly);
+
+                Task timeout = Task.Delay(TimeSpan.FromSeconds(20));
+                Task completed = await Task.WhenAny(joinCompletion.Task, timeout);
+                if (completed == timeout)
+                    throw new TimeoutException("Timed out joining the Fishing Frenzy voice room.");
+
+                return await joinCompletion.Task;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError("Blooket VR Unofficial voice chat: " + exception);
+                requestedChannel = null;
+                joinCompletion?.TrySetResult(false);
+                SetMicrophoneMuted(true);
+                SetStatus("Voice chat unavailable: " + exception.Message);
+                return false;
+            }
+        }
+
+        public async Task LeaveMatchVoiceAsync()
+        {
+            SetMicrophoneMuted(true);
+            pushToTalkHeld = false;
+            await LeaveCurrentChannelAsync();
+            SetStatus("Left match voice chat.");
+        }
+
+        public void SetMicrophoneMuted(bool muted)
+        {
+            localMuted = muted;
+            if (!isLoggedIn || !VivoxService.Instance.IsInitialized)
+                return;
+
+            try
+            {
+                if (muted)
+                    VivoxService.Instance.MuteInputDevice();
+                else
+                    VivoxService.Instance.UnmuteInputDevice();
+
+                localMuted = VivoxService.Instance.IsInputDeviceMuted;
+            }
+            catch (Exception exception)
+            {
+                localMuted = true;
+                Debug.LogWarning("Could not change Vivox microphone state: " + exception.Message);
+            }
+        }
+
+        /// <summary>Mute every other person locally (you stop hearing them).</summary>
+        public void MuteAllOtherPlayers()
+        {
+            foreach (VivoxParticipant participant in participants)
+            {
+                if (participant == null) continue;
+                participant.MutePlayerLocally();
+                locallyMutedParticipants.Add(participant);
+            }
+            SetStatus("Other players muted locally.");
+        }
+
+        public void UnmuteAllOtherPlayers()
+        {
+            foreach (VivoxParticipant participant in participants)
+            {
+                if (participant == null) continue;
+                participant.UnmutePlayerLocally();
+            }
+            locallyMutedParticipants.Clear();
+            SetStatus("Other players unmuted.");
+        }
+
+        public void ToggleParticipantMute(VivoxParticipant participant)
+        {
+            if (participant == null) return;
+
+            if (locallyMutedParticipants.Contains(participant))
+            {
+                participant.UnmutePlayerLocally();
+                locallyMutedParticipants.Remove(participant);
+            }
+            else
+            {
+                participant.MutePlayerLocally();
+                locallyMutedParticipants.Add(participant);
+            }
+        }
+
+        private async Task EnsureVivoxReadyAsync()
+        {
+            if (UnityServices.State != ServicesInitializationState.Initialized)
+                await UnityServices.InitializeAsync();
+
+            if (!AuthenticationService.Instance.IsSignedIn)
+                await AuthenticationService.Instance.SignInAnonymouslyAsync();
+
+            if (!VivoxService.Instance.IsInitialized)
+                await VivoxService.Instance.InitializeAsync();
+
+            SubscribeVivoxEvents();
+
+            if (!isLoggedIn)
+            {
+                await VivoxService.Instance.LoginAsync(new LoginOptions
+                {
+                    DisplayName = localDisplayName,
+                    EnableTTS = false
+                });
+                isLoggedIn = true;
+                SetMicrophoneMuted(true);
+            }
+        }
+
+        private void SubscribeVivoxEvents()
+        {
+            if (eventsSubscribed) return;
+
+            VivoxService.Instance.LoggedIn += OnLoggedIn;
+            VivoxService.Instance.LoggedOut += OnLoggedOut;
+            VivoxService.Instance.ChannelJoined += OnChannelJoined;
+            VivoxService.Instance.ChannelLeft += OnChannelLeft;
+            VivoxService.Instance.ParticipantAddedToChannel += OnParticipantAdded;
+            VivoxService.Instance.ParticipantRemovedFromChannel += OnParticipantRemoved;
+            eventsSubscribed = true;
+        }
+
+        private void UnsubscribeVivoxEvents()
+        {
+            if (!eventsSubscribed) return;
+            if (VivoxService.Instance != null && VivoxService.Instance.IsInitialized)
+            {
+                VivoxService.Instance.LoggedIn -= OnLoggedIn;
+                VivoxService.Instance.LoggedOut -= OnLoggedOut;
+                VivoxService.Instance.ChannelJoined -= OnChannelJoined;
+                VivoxService.Instance.ChannelLeft -= OnChannelLeft;
+                VivoxService.Instance.ParticipantAddedToChannel -= OnParticipantAdded;
+                VivoxService.Instance.ParticipantRemovedFromChannel -= OnParticipantRemoved;
+            }
+            eventsSubscribed = false;
+        }
+
+        private void OnLoggedIn()
+        {
+            isLoggedIn = true;
+            SetMicrophoneMuted(true);
+            SetStatus("Voice service signed in.");
+        }
+
+        private void OnLoggedOut()
+        {
+            isLoggedIn = false;
+            currentChannel = null;
+            requestedChannel = null;
+            participants.Clear();
+            locallyMutedParticipants.Clear();
+            ParticipantCountChanged?.Invoke(0);
+            SetStatus("Voice service signed out.");
+        }
+
+        private void OnChannelJoined(string channelName)
+        {
+            if (!string.Equals(channelName, requestedChannel, StringComparison.Ordinal))
+                return;
+
+            currentChannel = channelName;
+            requestedChannel = null;
+            SetMicrophoneMuted(true);
+            joinCompletion?.TrySetResult(true);
+            SetStatus("VOICE CONNECTED - hold left grip to talk");
+            ParticipantCountChanged?.Invoke(ParticipantCount);
+        }
+
+        private void OnChannelLeft(string channelName)
+        {
+            if (!string.Equals(channelName, currentChannel, StringComparison.Ordinal) &&
+                !string.Equals(channelName, requestedChannel, StringComparison.Ordinal))
+                return;
+
+            currentChannel = null;
+            requestedChannel = null;
+            pushToTalkHeld = false;
+            SetMicrophoneMuted(true);
+            participants.Clear();
+            locallyMutedParticipants.Clear();
+            joinCompletion?.TrySetResult(false);
+            ParticipantCountChanged?.Invoke(0);
+            SetStatus("Disconnected from match voice.");
+        }
+
+        private void OnParticipantAdded(VivoxParticipant participant)
+        {
+            if (participant == null || participants.Contains(participant))
+                return;
+
+            participants.Add(participant);
+            ParticipantCountChanged?.Invoke(ParticipantCount);
+        }
+
+        private void OnParticipantRemoved(VivoxParticipant participant)
+        {
+            if (participant == null) return;
+
+            participants.Remove(participant);
+            locallyMutedParticipants.Remove(participant);
+            ParticipantCountChanged?.Invoke(ParticipantCount);
+        }
+
+        private async Task LeaveCurrentChannelAsync()
+        {
+            string channelToLeave = currentChannel ?? requestedChannel;
+            if (string.IsNullOrEmpty(channelToLeave))
+                return;
+
+            requestedChannel = null;
+            if (isLoggedIn && VivoxService.Instance.IsInitialized)
+                await VivoxService.Instance.LeaveChannelAsync(channelToLeave);
+
+            currentChannel = null;
+            participants.Clear();
+            locallyMutedParticipants.Clear();
+            ParticipantCountChanged?.Invoke(0);
+        }
+
+        private bool ReadPushToTalkInput()
+        {
+#if UNITY_EDITOR
+            if (Input.GetKey(KeyCode.V))
+                return true;
+#endif
+            InputDevice leftController = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
+            if (!leftController.isValid)
+                return false;
+
+            if (leftController.TryGetFeatureValue(CommonUsages.gripButton, out bool gripPressed))
+                return gripPressed;
+
+            return leftController.TryGetFeatureValue(CommonUsages.grip, out float gripValue)
+                   && gripValue >= 0.65f;
+        }
+
+        private async Task<bool> RequestMicrophonePermissionAsync()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (!Permission.HasUserAuthorizedPermission(Permission.Microphone))
+            {
+                Permission.RequestUserPermission(Permission.Microphone);
+                float start = Time.realtimeSinceStartup;
+                while (!Permission.HasUserAuthorizedPermission(Permission.Microphone) &&
+                       Time.realtimeSinceStartup - start < 30f)
+                {
+                    await Task.Delay(250);
+                }
+            }
+
+            return Permission.HasUserAuthorizedPermission(Permission.Microphone);
+#else
+            return true;
+#endif
+        }
+
+        private static string MakeMatchChannelName(string matchId)
+        {
+            string safe = new string(matchId
+                .ToLowerInvariant()
+                .Where(character => (character >= 'a' && character <= 'z') ||
+                                    (character >= '0' && character <= '9'))
+                .Take(32)
+                .ToArray());
+
+            if (safe.Length < 4)
+                throw new ArgumentException(
+                    "The match ID must contain at least four letters or digits.",
+                    nameof(matchId));
+
+            return "bvr-fishing-" + safe;
+        }
+
+        private static string CleanDisplayName(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return "Player";
+
+            string cleaned = new string(value.Where(c => !char.IsControl(c)).ToArray()).Trim();
+            if (cleaned.Length > 32)
+                cleaned = cleaned.Substring(0, 32);
+            return string.IsNullOrEmpty(cleaned) ? "Player" : cleaned;
+        }
+
+        private void SetStatus(string value)
+        {
+            status = value;
+            StatusChanged?.Invoke(status);
+        }
+    }
+}
