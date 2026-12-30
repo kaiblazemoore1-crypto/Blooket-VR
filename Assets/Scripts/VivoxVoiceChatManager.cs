@@ -383,22 +383,48 @@ namespace BlooketVRUnofficial
         private async Task<bool> RequestMicrophonePermissionAsync()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
-            if (!Permission.HasUserAuthorizedPermission(Permission.Microphone))
+            bool microphoneGranted = await RequestAndroidPermissionAsync(Permission.Microphone);
+            if (!microphoneGranted)
+                return false;
+
+            // Android 12+ also needs BLUETOOTH_CONNECT at runtime for
+            // Bluetooth audio device support. Voice still only transmits after
+            // the microphone permission above has been granted.
+            int androidApi = 0;
+            using (var version = new AndroidJavaClass("android.os.Build$VERSION"))
+                androidApi = version.GetStatic<int>("SDK_INT");
+
+            if (androidApi >= 31)
             {
-                Permission.RequestUserPermission(Permission.Microphone);
+                bool bluetoothGranted =
+                    await RequestAndroidPermissionAsync("android.permission.BLUETOOTH_CONNECT");
+                if (!bluetoothGranted)
+                    Debug.LogWarning("Bluetooth audio permission was not granted; non-Bluetooth voice may still work.");
+            }
+
+            return true;
+#else
+            return true;
+#endif
+        }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        private async Task<bool> RequestAndroidPermissionAsync(string permissionName)
+        {
+            if (!Permission.HasUserAuthorizedPermission(permissionName))
+            {
+                Permission.RequestUserPermission(permissionName);
                 float start = Time.realtimeSinceStartup;
-                while (!Permission.HasUserAuthorizedPermission(Permission.Microphone) &&
+                while (!Permission.HasUserAuthorizedPermission(permissionName) &&
                        Time.realtimeSinceStartup - start < 30f)
                 {
                     await Task.Delay(250);
                 }
             }
 
-            return Permission.HasUserAuthorizedPermission(Permission.Microphone);
-#else
-            return true;
-#endif
+            return Permission.HasUserAuthorizedPermission(permissionName);
         }
+#endif
 
         private static string MakeMatchChannelName(string matchId)
         {
