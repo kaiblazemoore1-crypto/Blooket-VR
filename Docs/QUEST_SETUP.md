@@ -24,6 +24,10 @@ The scripts include controller-pose ray input using Unity XR input devices, but 
 
 The runtime creates a fallback camera only for basic Editor testing. A real Quest build needs a properly configured XR camera rig; this repository does not yet include a configured Meta XR scene rig. Unity's OpenXR package must also be enabled for the Android target in Project Settings; adding the package to the manifest alone does not enable the provider.
 
+## Visible VR hands
+
+See [HAND_TRACKING.md](HAND_TRACKING.md) for setup. The runtime displays articulated hand joints when Quest hand tracking is active, and a simple hand model attached to each tracked Touch controller as a fallback. Enable the Android OpenXR Hand Tracking Subsystem and Meta Quest Support feature group before building to use real tracked hands.
+
 ## Prototype controls
 
 - Editor: click the 3D buttons in the Game view.
