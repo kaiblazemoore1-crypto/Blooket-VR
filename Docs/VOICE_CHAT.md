@@ -2,6 +2,10 @@
 
 Blooket VR Unofficial now includes a Vivox-based voice-chat integration for match rooms and a circular Fishing Frenzy dock-layout helper.
 
+## Open the Fishing Frenzy preview
+
+From the prototype main menu, choose **Play → Fishing Frenzy - Dock Preview**. This generates the circular dock layout and the local mute-others control. It is a layout preview only; voice does not join until a real online match starts and supplies the shared match ID to `BeginMatchAsync`.
+
 ## Intended Fishing Frenzy layout
 
 - Players are placed on separate docks around a central pool.
