@@ -45,7 +45,14 @@ namespace BlooketVRUnofficial
         public bool IsLoggedIn { get { return isLoggedIn; } }
         public bool IsInVoiceChannel { get { return !string.IsNullOrEmpty(currentChannel); } }
         public bool IsMicrophoneMuted { get { return localMuted; } }
-        public int ParticipantCount { get { return participants.Count + (IsInVoiceChannel ? 1 : 0); } }
+        public int ParticipantCount
+        {
+            get
+            {
+                int remoteCount = participants.Count(participant => participant != null && !participant.IsSelf);
+                return remoteCount + (IsInVoiceChannel ? 1 : 0);
+            }
+        }
         public IReadOnlyList<VivoxParticipant> Participants { get { return participants.AsReadOnly(); } }
 
         private void Awake()
@@ -196,7 +203,7 @@ namespace BlooketVRUnofficial
             muteAllOtherPlayers = true;
             foreach (VivoxParticipant participant in participants)
             {
-                if (participant == null) continue;
+                if (participant == null || participant.IsSelf) continue;
                 participant.MutePlayerLocally();
                 locallyMutedParticipants.Add(participant);
             }
@@ -208,7 +215,7 @@ namespace BlooketVRUnofficial
             muteAllOtherPlayers = false;
             foreach (VivoxParticipant participant in participants)
             {
-                if (participant == null) continue;
+                if (participant == null || participant.IsSelf) continue;
                 participant.UnmutePlayerLocally();
             }
             locallyMutedParticipants.Clear();
@@ -217,7 +224,7 @@ namespace BlooketVRUnofficial
 
         public void ToggleParticipantMute(VivoxParticipant participant)
         {
-            if (participant == null) return;
+            if (participant == null || participant.IsSelf) return;
 
             if (locallyMutedParticipants.Contains(participant))
             {
@@ -338,7 +345,7 @@ namespace BlooketVRUnofficial
                 return;
 
             participants.Add(participant);
-            if (muteAllOtherPlayers)
+            if (muteAllOtherPlayers && !participant.IsSelf)
             {
                 participant.MutePlayerLocally();
                 locallyMutedParticipants.Add(participant);
