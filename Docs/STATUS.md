@@ -21,7 +21,7 @@ Last updated: Quest hand rendering, trigger selection, and match voice-chat sour
 - Push-to-talk on left controller grip, muted by default, with Android microphone permission request
 - Local mute-all and per-participant mute methods
 - Per-player block/unblock hooks using Vivox account-level block methods
-- Fishing Frenzy circular dock/pool helper with player spawn points and in-world mute-others button
+- Fishing Frenzy mode-menu preview with circular dock/pool layout, player spawn points, voice status sign, and in-world mute-others button
 - Android manifest includes Vivox microphone, network, audio settings, and Bluetooth permission declarations
 - Unity menu command to create a starter scene and add it to Build Settings
 - GitHub Actions APK workflow is manual-only and uses non-cancelling per-run concurrency
@@ -47,7 +47,7 @@ Last updated: Quest hand rendering, trigger selection, and match voice-chat sour
 
 - A validated Quest APK or release signing
 - Original production-quality 3D avatar models, cosmetics, animations, environment art, and audio
-- Fishing Frenzy multiplayer room integration: the voice/dock helper exists, but no network lobby yet supplies a shared matchId or synchronized player dock slots
+- Fishing Frenzy multiplayer room integration: the mode preview and voice/dock helper exist, but no network lobby yet supplies a shared matchId or synchronized player dock slots
 - Question-set editor, JSON import/export, and persistent user-created sets
 - Online accounts, room codes, host/join, matchmaking, and synchronized multiplayer
 - Community level browsing and publishing
