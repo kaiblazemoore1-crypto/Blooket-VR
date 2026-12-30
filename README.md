@@ -46,6 +46,12 @@ This is an early source-code milestone, not a finished APK. The project has **no
 
 See [Docs/STATUS.md](Docs/STATUS.md) for what is implemented and what remains.
 
+## GitHub Actions build workflow
+
+The repository now includes an Android ARM64 build workflow. It runs on pushes and pull requests to `main`, and can also be run manually. Before a build can pass, configure Unity license secrets as explained in [Docs/GITHUB_ACTIONS.md](Docs/GITHUB_ACTIONS.md). A successful run uploads the APK as a 14-day Actions artifact.
+
+The current output is an Android prototype, not a verified VR release; OpenXR and the tracked Quest camera rig still need to be configured and tested.
+
 ## Build and release
 
 The intended release artifact is:
