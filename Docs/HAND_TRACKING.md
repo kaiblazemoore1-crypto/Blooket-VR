@@ -42,3 +42,8 @@ If the tracked hands do not appear, first verify that the OpenXR Hand Tracking S
 ## Important status
 
 This is source integration only. The Unity project has not yet been imported/compiled or tested on a physical Quest 3, so hand visibility must be validated in the headset before release.
+
+
+## Selecting answers and menu items
+
+With Touch controllers, aim the visible bright laser line at an answer or menu button. A small aim dot appears when the line is over a selectable button. Squeeze the controller's index trigger to select it. The primary face button is not used for selection. This also works for selecting answers during a quiz. The laser pointer is drawn from the tracked controller while the simple visible hand model remains attached to it.
