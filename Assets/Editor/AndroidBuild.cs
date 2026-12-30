@@ -21,7 +21,7 @@ namespace QuizRealmsVR.Editor
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.kaiblazemoore.quizrealmsvr");
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
-            PlayerSettings.Android.minSdkVersion = Android最低SdkVersion();
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
 
             Directory.CreateDirectory("Builds/Android");
             var options = new BuildPlayerOptions
@@ -38,11 +38,6 @@ namespace QuizRealmsVR.Editor
             Debug.Log("Quiz Realms VR APK created at Builds/Android/QuizRealmsVR.apk");
         }
 
-        private static AndroidSdkVersions Android最低SdkVersion()
-        {
-            return AndroidSdkVersions.AndroidApiLevelAuto;
-        }
-
         private static void EnsureBootstrapScene()
         {
             Directory.CreateDirectory("Assets/Scenes");
@@ -55,8 +50,14 @@ namespace QuizRealmsVR.Editor
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
             var bootstrap = new GameObject("Quiz Realms Bootstrap");
             bootstrap.AddComponent<QuizRealmsVR.GameBootstrap>();
+
+            GameObject cameraObject = GameObject.FindGameObjectWithTag("MainCamera");
+            if (cameraObject != null && cameraObject.GetComponent<QuizRealmsVR.VrHeadsetCamera>() == null)
+                cameraObject.AddComponent<QuizRealmsVR.VrHeadsetCamera>();
+
             var hands = new GameObject("Visible VR Hands");
             hands.AddComponent<QuizRealmsVR.VisibleTrackedHands>();
+
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }
