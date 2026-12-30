@@ -2,6 +2,7 @@
   "dependencies": {
     "com.unity.xr.management": "4.4.0",
     "com.unity.xr.openxr": "1.11.0",
+    "com.unity.xr.hands": "1.4.2",
     "com.unity.ugui": "1.0.0"
   }
 }
