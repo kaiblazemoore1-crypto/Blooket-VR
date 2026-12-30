@@ -239,6 +239,50 @@ namespace BlooketVRUnofficial
             }
         }
 
+        /// <summary>
+        /// Blocks a participant for this player across Vivox communications.
+        /// Call from a confirmed player roster UI after the player chooses Block.
+        /// </summary>
+        public async Task<bool> BlockParticipantAsync(VivoxParticipant participant)
+        {
+            if (participant == null || participant.IsSelf || string.IsNullOrEmpty(participant.PlayerId))
+                return false;
+
+            try
+            {
+                await VivoxService.Instance.BlockPlayerAsync(participant.PlayerId);
+                locallyMutedParticipants.Add(participant);
+                SetStatus("Player blocked for this account.");
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("Could not block voice participant: " + exception.Message);
+                SetStatus("Could not block that player.");
+                return false;
+            }
+        }
+
+        public async Task<bool> UnblockPlayerAsync(string playerId)
+        {
+            if (string.IsNullOrWhiteSpace(playerId))
+                return false;
+
+            try
+            {
+                await VivoxService.Instance.UnblockPlayerAsync(playerId);
+                locallyMutedParticipants.RemoveWhere(p => p == null || p.PlayerId == playerId);
+                SetStatus("Player unblocked for this account.");
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("Could not unblock voice participant: " + exception.Message);
+                SetStatus("Could not unblock that player.");
+                return false;
+            }
+        }
+
         private async Task EnsureVivoxReadyAsync()
         {
             if (UnityServices.State != ServicesInitializationState.Initialized)
