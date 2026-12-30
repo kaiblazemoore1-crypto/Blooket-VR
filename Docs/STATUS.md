@@ -1,6 +1,6 @@
 # Development status
 
-Last updated: first local-playable prototype source committed
+Last updated: Quest hand rendering, trigger selection, and match voice-chat source added
 
 ## Implemented in source
 
@@ -16,8 +16,14 @@ Last updated: first local-playable prototype source committed
 - Local PlayerPrefs token wallet and personal-best score
 - Tokens awarded after a completed match
 - One free daily token reward claim, with no paid spins or paid random rewards
+- Vivox 16.3.0 and Unity Authentication 3.3.3 packages for Unity 2022.3
+- Match-scoped Fishing Frenzy group voice channel (all players in a match hear one another equally)
+- Push-to-talk on left controller grip, muted by default, with Android microphone permission request
+- Local mute-all and per-participant mute methods
+- Fishing Frenzy circular dock/pool helper with player spawn points and in-world mute-others button
+- Android manifest includes Vivox microphone, network, audio settings, and Bluetooth permission declarations
 - Unity menu command to create a starter scene and add it to Build Settings
-- GitHub Actions APK workflow with path filters and non-cancelling run concurrency
+- GitHub Actions APK workflow is manual-only and uses non-cancelling per-run concurrency
 - Quest setup notes and Unity .gitignore
 
 ## Required before a first headset test
@@ -29,6 +35,9 @@ Last updated: first local-playable prototype source committed
 - Add/configure a Quest-compatible XR Origin and tracked Main Camera
 - Enable the Meta Quest controller interaction profile
 - Enable Hand Tracking Subsystem and Meta Quest Support in Android OpenXR settings
+- Link the Unity project to Unity Dashboard and enable Vivox Voice and Text Chat
+- Confirm Vivox Environment is set to Automatic in Project Settings
+- Build the Fishing Frenzy multiplayer backend so every client receives the same unique matchId
 - Confirm merged Android manifest contains the Quest hand-tracking permission and optional feature
 - Set Android ARM64 build target and Quest-compatible player settings
 - Resolve any compile/runtime issues discovered by Unity and test controller laser pointers, trigger selection, and both hand-rendering modes on a physical Quest 3
@@ -37,10 +46,11 @@ Last updated: first local-playable prototype source committed
 
 - A validated Quest APK or release signing
 - Original production-quality 3D avatar models, cosmetics, animations, environment art, and audio
+- Fishing Frenzy multiplayer room integration: the voice/dock helper exists, but no network lobby yet supplies a shared matchId or synchronized player dock slots
 - Question-set editor, JSON import/export, and persistent user-created sets
 - Online accounts, room codes, host/join, matchmaking, and synchronized multiplayer
 - Community level browsing and publishing
 - Cloud profiles, leaderboards, and authoritative server-side reward balances
 - Cosmetic shop, inventory equip flow, special event schedules, and animated daily wheel
 
-No APK has been built or tested yet. Source code is not yet Unity-compiled or headset-validated.
+No APK has been built or tested yet. The source, Vivox connection, and dock interactions have not been Unity-compiled or tested on a Quest 3. Public voice matchmaking still requires moderation/reporting and age-aware access controls.
