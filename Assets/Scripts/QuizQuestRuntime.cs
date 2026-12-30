@@ -27,6 +27,7 @@ namespace BlooketVRUnofficial
         private Material accentMaterial;
         private Material floorMaterial;
         private bool inputLocked;
+        private bool rewardAwarded;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoStart()
@@ -137,12 +138,15 @@ namespace BlooketVRUnofficial
         {
             screen = Screen.Menu;
             ClearDynamic();
-            CreatePanel("BLOOKET VR UNOFFICIAL", "A fan-made VR quiz adventure", "Choose a destination");
+            CreatePanel("BLOOKET VR UNOFFICIAL", "A fan-made VR quiz adventure",
+                "TOKENS: " + PlayerProgress.Tokens + "     BEST SCORE: " + PlayerProgress.BestScore);
             AddButton("PLAY", new Vector3(-1.25f, 1.30f, -0.18f), new Vector3(2.15f, 0.56f, 0.16f), accentMaterial, ShowModes);
             AddButton("QUESTION SETS", new Vector3(1.25f, 1.30f, -0.18f), new Vector3(2.15f, 0.56f, 0.16f), buttonMaterial, ShowSets);
             AddButton("CHARACTER LOCKER", new Vector3(-1.25f, 0.52f, -0.18f), new Vector3(2.15f, 0.56f, 0.16f), buttonMaterial, ShowLocker);
             AddButton("ONLINE PLAY - COMING SOON", new Vector3(1.25f, 0.52f, -0.18f), new Vector3(2.15f, 0.56f, 0.16f), buttonMaterial,
                 () => SetStatus("Online rooms need a multiplayer backend. This prototype is currently solo."));
+            AddButton("FREE DAILY REWARD", new Vector3(0f, -0.27f, -0.18f), new Vector3(2.35f, 0.46f, 0.16f),
+                accentMaterial, ClaimDailyReward);
             AddFooter("Prototype build • Quest controller rays and Editor mouse input");
         }
 
@@ -165,6 +169,7 @@ namespace BlooketVRUnofficial
             questionIndex = 0;
             score = 0;
             answered = 0;
+            rewardAwarded = false;
             ShowQuestion();
         }
 
@@ -221,8 +226,17 @@ namespace BlooketVRUnofficial
         {
             screen = Screen.Results;
             ClearDynamic();
-            CreatePanel("ROUND COMPLETE", "You finished " + selectedMode, "Correct answers: " + answered + " / " + questions.Count);
+            int tokensEarned = 0;
+            if (!rewardAwarded)
+            {
+                tokensEarned = PlayerProgress.AwardMatch(answered, questions.Count, score);
+                rewardAwarded = true;
+            }
+            CreatePanel("ROUND COMPLETE", "You finished " + selectedMode,
+                "Correct: " + answered + " / " + questions.Count + "     Tokens earned: " + tokensEarned);
             AddText("FINAL SCORE: " + score, new Vector3(0f, 1.35f, -0.22f), 0.12f, new Color(1f, 0.86f, 0.35f), 52);
+            AddText("TOKEN WALLET: " + PlayerProgress.Tokens + "     PERSONAL BEST: " + PlayerProgress.BestScore,
+                new Vector3(0f, 1.02f, -0.22f), 0.060f, Color.white, 32);
             AddButton("PLAY AGAIN", new Vector3(-1.15f, 0.55f, -0.18f), new Vector3(2.0f, 0.56f, 0.16f), accentMaterial,
                 () => StartQuiz(selectedMode));
             AddButton("MAIN MENU", new Vector3(1.15f, 0.55f, -0.18f), new Vector3(2.0f, 0.56f, 0.16f), buttonMaterial, ShowMenu);
@@ -245,7 +259,8 @@ namespace BlooketVRUnofficial
         {
             screen = Screen.Locker;
             ClearDynamic();
-            CreatePanel("CHARACTER LOCKER", "Your character collection", "Customization and earnable cosmetic inventory are planned.");
+            CreatePanel("CHARACTER LOCKER", "Your character collection",
+                "TOKEN WALLET: " + PlayerProgress.Tokens + "     PERSONAL BEST: " + PlayerProgress.BestScore);
             AddText("Original block-style avatars and accessories will be created for this project.",
                 new Vector3(0f, 1.1f, -0.22f), 0.07f, Color.white, 34);
             AddButton("BACK", new Vector3(0f, 0.38f, -0.18f), new Vector3(1.5f, 0.5f, 0.16f), buttonMaterial, ShowMenu);
@@ -256,7 +271,7 @@ namespace BlooketVRUnofficial
             var panel = GameObject.CreatePrimitive(PrimitiveType.Cube);
             panel.name = "UI Panel";
             panel.transform.position = new Vector3(0f, 1.55f, 0.12f);
-            panel.transform.localScale = new Vector3(5.3f, 3.35f, 0.22f);
+            panel.transform.localScale = new Vector3(5.3f, 4.1f, 0.22f);
             panel.GetComponent<Renderer>().material = panelMaterial;
             dynamicObjects.Add(panel);
 
@@ -299,7 +314,15 @@ namespace BlooketVRUnofficial
 
         private void AddFooter(string text)
         {
-            AddText(text, new Vector3(0f, -0.02f, -0.035f), 0.038f, new Color(0.66f, 0.72f, 0.82f), 24);
+            AddText(text, new Vector3(0f, -0.67f, -0.035f), 0.038f, new Color(0.66f, 0.72f, 0.82f), 24);
+        }
+
+        private void ClaimDailyReward()
+        {
+            if (PlayerProgress.TryClaimDailyReward(out int reward))
+                SetStatus("Daily reward claimed: +" + reward + " tokens. Wallet: " + PlayerProgress.Tokens);
+            else
+                SetStatus("Today's free reward was already claimed. Wallet: " + PlayerProgress.Tokens);
         }
 
         private void SetStatus(string value)
