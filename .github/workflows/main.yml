@@ -1,20 +1,190 @@
 name: Build Blooket VR Godot Quest 3 APK
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
-    inputs:
-      build_label:
-        description: "Godot Quest 3 prototype build"
-        required: false
-        default: "Godot 4.8 Quest 3"
 
 permissions:
   contents: read
 
+concurrency:
+  group: blooket-vr-godot-quest-${{ github.run_id }}
+  cancel-in-progress: false
+
 jobs:
-  migrate-to-godot:
-    name: Godot project is being configured
-    runs-on: ubuntu-latest
+  build-quest-apk:
+    name: Build Meta Quest 3 APK (Godot 4.8)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
     steps:
-      - name: Explain migration stage
-        run: echo "The Godot project files are being added. The APK workflow will be enabled after the project and export preset are committed."
+      - name: Set up job - Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK, NDK, and CMake
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install \
+            "platform-tools" \
+            "build-tools;36.1.0" \
+            "platforms;android-36" \
+            "cmdline-tools;latest" \
+            "ndk;29.0.14206865" \
+            "cmake;3.22.1"
+          yes | sdkmanager --licenses
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+
+      - name: Download Godot 4.8 stable editor
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT_URL="https://downloads.godotengine.org/?flavor=stable&platform=linux.64&slug=linux.x86_64.zip&version=4.8"
+          curl --fail --location --retry 3 "$GODOT_URL" -o "$RUNNER_TEMP/godot-4.8-linux.zip"
+          mkdir -p "$RUNNER_TEMP/godot-editor"
+          unzip -q "$RUNNER_TEMP/godot-4.8-linux.zip" -d "$RUNNER_TEMP/godot-editor"
+          GODOT_BIN="$(find "$RUNNER_TEMP/godot-editor" -type f -name 'Godot_v4.8-stable_linux.x86_64' -print -quit)"
+          if [[ -z "$GODOT_BIN" ]]; then
+            echo "::error::Godot 4.8 editor binary was not found in the official archive."
+            exit 1
+          fi
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+          "$GODOT_BIN" --version
+
+      - name: Install matching Godot 4.8 export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          TEMPLATE_URL="https://downloads.godotengine.org/?flavor=stable&platform=templates&slug=export_templates.tpz&version=4.8"
+          curl --fail --location --retry 3 "$TEMPLATE_URL" -o "$RUNNER_TEMP/godot-4.8-templates.tpz"
+          mkdir -p "$RUNNER_TEMP/godot-templates"
+          unzip -q "$RUNNER_TEMP/godot-4.8-templates.tpz" -d "$RUNNER_TEMP/godot-templates"
+
+          TEMPLATE_SOURCE="$(find "$RUNNER_TEMP/godot-templates" -type f -name android_debug.apk -print -quit | xargs -r dirname)"
+          if [[ -z "$TEMPLATE_SOURCE" ]]; then
+            echo "::error::The Android export templates were not found in the official Godot archive."
+            exit 1
+          fi
+
+          TEMPLATE_DEST="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$TEMPLATE_DEST"
+          cp -a "$TEMPLATE_SOURCE/." "$TEMPLATE_DEST/"
+          echo "4.8.stable" > "$TEMPLATE_DEST/version.txt"
+          test -s "$TEMPLATE_DEST/android_debug.apk"
+          test -s "$TEMPLATE_DEST/android_release.apk"
+          echo "Godot 4.8 Android export templates installed."
+
+      - name: Fetch Meta OpenXR vendor add-on
+        shell: bash
+        run: |
+          set -euo pipefail
+          ADDON_URL="https://github.com/GodotVR/godot_openxr_vendors/releases/download/5.2.1-stable/godotopenxrvendorsaddon.zip"
+          curl --fail --location --retry 3 "$ADDON_URL" -o "$RUNNER_TEMP/godot-openxr-vendors.zip"
+          mkdir -p "$RUNNER_TEMP/openxr-vendors"
+          unzip -q "$RUNNER_TEMP/godot-openxr-vendors.zip" -d "$RUNNER_TEMP/openxr-vendors"
+
+          PLUGIN_CFG="$(find "$RUNNER_TEMP/openxr-vendors" -type f -path '*/godotopenxrvendors/plugin.cfg' -print -quit)"
+          if [[ -z "$PLUGIN_CFG" ]]; then
+            echo "::error::The Meta OpenXR vendor add-on archive did not contain godotopenxrvendors/plugin.cfg."
+            exit 1
+          fi
+
+          PLUGIN_DIR="$(dirname "$PLUGIN_CFG")"
+          mkdir -p addons
+          rm -rf addons/godotopenxrvendors
+          cp -a "$PLUGIN_DIR" addons/godotopenxrvendors
+          test -s addons/godotopenxrvendors/plugin.cfg
+          echo "Meta OpenXR vendor add-on installed."
+
+      - name: Configure Godot Android SDK paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+          echo "Godot Android SDK and Java SDK paths configured."
+
+      - name: Verify Godot project and Quest export preset
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f project.godot
+          test -f scenes/main.tscn
+          test -f scripts/game.gd
+          test -f export_presets.cfg
+          test -f addons/godotopenxrvendors/plugin.cfg
+          grep -q 'openxr/enabled=true' project.godot
+          grep -q 'renderer/rendering_method="gl_compatibility"' project.godot
+          grep -q 'name="Meta Quest"' export_presets.cfg
+          grep -q 'xr_features/xr_mode=1' export_presets.cfg
+          grep -q 'architectures/arm64-v8a=true' export_presets.cfg
+          grep -q 'meta_xr_features/quest_3_support=true' export_presets.cfg
+          echo "Godot 4.8 project and Meta Quest 3 export settings verified."
+
+      - name: Restore Godot import cache
+        uses: actions/cache@v4
+        with:
+          path: .godot/imported
+          key: godot-4.8-quest-${{ hashFiles('project.godot', 'scenes/**', 'scripts/**', 'addons/**') }}
+          restore-keys: |
+            godot-4.8-quest-
+
+      - name: Import project and validate GDScript
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --editor --path . --import
+          echo "Godot project import completed."
+
+      - name: Build Quest 3 ARM64 debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          "$GODOT_BIN" --headless --path . --export-debug "Meta Quest" "build/Blooket-VR-Godot-Quest3.apk"
+
+      - name: Verify APK and calculate SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="build/Blooket-VR-Godot-Quest3.apk"
+          if [[ ! -s "$APK" ]]; then
+            echo "::error::Godot did not create the expected Quest APK."
+            exit 1
+          fi
+          file "$APK"
+          if command -v apksigner >/dev/null 2>&1; then
+            apksigner verify --verbose "$APK"
+          fi
+          sha256sum "$APK" | tee build/SHA256SUMS.txt
+
+      - name: Upload Quest APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Blooket-VR-Godot-Quest3-APK
+          path: |
+            build/Blooket-VR-Godot-Quest3.apk
+            build/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
