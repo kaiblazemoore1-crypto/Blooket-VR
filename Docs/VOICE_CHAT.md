@@ -18,9 +18,10 @@ Unity documents group channels as the channel type for party/team/lobby-wide aud
 - In the Unity Editor, hold **V** to test push-to-talk.
 - Release the grip/V key to mute again.
 - Use the in-world **MUTE OTHER PLAYERS** button to locally mute everyone else in the match. Press it again to unmute everyone.
+- The voice manager exposes per-player mute and block/unblock methods for a future player roster. Blocking is per account and should be offered only after a deliberate player action.
 - The voice manager also exposes per-participant local mute methods for a future player roster.
 
-Voice chat is audio-only. This prototype does not record or store voice audio. Server-side moderation, reporting, blocking across sessions, and parental/age-aware access controls still need to be designed before public matchmaking is released.
+Voice chat is audio-only. This prototype does not record or store voice audio. Player blocking hooks are included, but public voice matchmaking still needs an in-game report flow, clear community rules, appropriate moderation and age-aware access controls before it is released.
 
 ## Unity packages
 
@@ -29,7 +30,7 @@ The project uses these package versions for Unity 2022.3:
 - `com.unity.services.vivox` 16.3.0
 - `com.unity.services.authentication` 3.3.3
 
-Vivox 16.3.0 is listed as released for Unity Editor 2022.3. Authentication 3.3.3 is also available for Unity 2022.3.
+Vivox 16.11.0 is listed as released for Unity Editor 2022.3. Authentication 3.3.3 is also available for Unity 2022.3.
 
 ## Unity Dashboard setup (required)
 
