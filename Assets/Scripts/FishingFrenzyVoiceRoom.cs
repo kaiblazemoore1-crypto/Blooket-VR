@@ -70,7 +70,7 @@ namespace BlooketVRUnofficial
 
             matchStarted = true;
             UpdateVoiceStatus("Connecting match voice...");
-            return await voice.JoinFishingFrenzyAsync(matchId, displayName);
+            return await voice.JoinMatchVoiceAsync("fishing-frenzy", matchId, displayName);
         }
 
         public async Task EndMatchAsync()
