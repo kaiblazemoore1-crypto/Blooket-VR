@@ -40,7 +40,7 @@ jobs:
           test -f Assets/Scripts/VisibleXRHands.cs
           test -f Assets/Scripts/VivoxVoiceChatManager.cs
           test -f Assets/Scripts/FishingFrenzyVoiceRoom.cs
-          grep -q '"com.unity.services.vivox": "16.3.0"' Packages/manifest.json
+          grep -q '"com.unity.services.vivox": "16.11.0"' Packages/manifest.json
           grep -q '"com.unity.services.authentication": "3.3.3"' Packages/manifest.json
           echo "Unity XR and Vivox project files are present."
 
