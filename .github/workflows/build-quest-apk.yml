@@ -4,19 +4,31 @@ on:
   push:
     branches:
       - main
+    paths:
+      - "Assets/**"
+      - "Packages/**"
+      - "ProjectSettings/**"
+      - ".github/workflows/build-quest-apk.yml"
 
   pull_request:
     branches:
       - main
+    paths:
+      - "Assets/**"
+      - "Packages/**"
+      - "ProjectSettings/**"
+      - ".github/workflows/build-quest-apk.yml"
 
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Each APK build gets its own concurrency group. A later commit will not cancel
+# a running or queued build. Documentation-only commits do not trigger builds.
 concurrency:
-  group: android-apk-${{ github.ref }}
-  cancel-in-progress: true
+  group: android-apk-${{ github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   build-android:
