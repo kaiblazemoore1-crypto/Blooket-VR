@@ -1,12 +1,11 @@
 name: Build Blooket VR Quest 3 APK
 
 on:
+  push:
+    branches:
+      - main
+
   workflow_dispatch:
-    inputs:
-      build_label:
-        description: "Build version label"
-        required: false
-        default: "Quest 3 Debug Build"
 
 permissions:
   contents: read
@@ -16,25 +15,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build Quest 3 Android ARM64 APK
-    runs-on: ubuntu-22.04
+  build-apk:
+    name: Build Quest 3 APK
+    runs-on: ubuntu-latest
     timeout-minutes: 120
 
     steps:
-      # STEP 1: Download repository
-      - name: Run actions/checkout@v4
+      # 1. Download project
+      - name: Setup job - Checkout repository
         uses: actions/checkout@v4
         with:
           lfs: true
 
-      # STEP 2: Check Unity project
-      - name: Validate Unity project files
+      # 2. Check Unity project
+      - name: Validate Unity project
         shell: bash
         run: |
           set -euo pipefail
-
-          echo "Checking Unity project..."
 
           test -f ProjectSettings/ProjectVersion.txt
           test -f Packages/manifest.json
@@ -44,25 +41,18 @@ jobs:
           test -f Assets/Scripts/VivoxVoiceChatManager.cs
           test -f Assets/Scripts/MatchVoiceSession.cs
 
-          echo "Unity project files verified."
+          echo "Unity project validation passed."
 
-      # STEP 3: Check Unity version
+      # 3. Verify Unity version
       - name: Verify Unity version
         shell: bash
         run: |
-          set -euo pipefail
+          VERSION=$(grep 'm_EditorVersion:' ProjectSettings/ProjectVersion.txt | awk '{print $2}')
+          echo "Unity version: $VERSION"
+          test "$VERSION" = "2022.3.22f1"
 
-          UNITY_VERSION=$(grep 'm_EditorVersion:' ProjectSettings/ProjectVersion.txt | awk '{print $2}')
-
-          echo "Unity version: $UNITY_VERSION"
-
-          if [[ "$UNITY_VERSION" != "2022.3.22f1" ]]; then
-            echo "::error::Incorrect Unity version."
-            exit 1
-          fi
-
-      # STEP 4: Check Unity licensing
-      - name: Verify Unity license secrets
+      # 4. Check Unity credentials
+      - name: Verify Unity license
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -77,15 +67,15 @@ jobs:
             exit 1
           fi
 
-          if [[ -z "$UNITY_EMAIL" || -z "$UNITY_PASSWORD" ]]; then
-            echo "::error::Missing UNITY_EMAIL or UNITY_PASSWORD."
+          if [[ -z "$UNITY_LICENSE" && ( -z "$UNITY_EMAIL" || -z "$UNITY_PASSWORD" ) ]]; then
+            echo "::error::Unity Professional activation requires UNITY_EMAIL and UNITY_PASSWORD."
             exit 1
           fi
 
-          echo "Unity license secrets verified."
+          echo "Unity license check passed."
 
-      # STEP 5: Restore Unity build cache
-      - name: Run actions/cache@v4
+      # 5. Restore cache
+      - name: Setup Unity cache
         uses: actions/cache@v4
         with:
           path: Library
@@ -93,8 +83,8 @@ jobs:
           restore-keys: |
             unity-2022-quest-
 
-      # STEP 6: Build Quest APK
-      - name: Build debug APK with Unity
+      # 6. Build the APK
+      - name: Build debug APK
         uses: game-ci/unity-builder@v6
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -107,8 +97,8 @@ jobs:
           buildMethod: BlooketVRUnofficial.Editor.QuestAndroidBuilder.Build
           allowDirtyBuild: true
 
-      # STEP 7: Verify APK
-      - name: Verify generated debug APK
+      # 7. Verify APK
+      - name: Verify APK output
         shell: bash
         run: |
           set -euo pipefail
@@ -121,15 +111,13 @@ jobs:
           fi
 
           echo "APK successfully generated."
-          file "$APK"
-
           sha256sum "$APK" | tee Builds/SHA256SUMS.txt
 
-      # STEP 8: Upload APK
-      - name: Run actions/upload-artifact@v4
+      # 8. Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Blooket-VR-Quest3-Debug-APK
+          name: Blooket-VR-Quest3-APK
           path: |
             Builds/Blooket-VR-Unofficial-Quest3.apk
             Builds/SHA256SUMS.txt
