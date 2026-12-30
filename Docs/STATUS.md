@@ -17,7 +17,9 @@ Last updated: Quest hand rendering, trigger selection, and match voice-chat sour
 - Tokens awarded after a completed match
 - One free daily token reward claim, with no paid spins or paid random rewards
 - Vivox 16.11.0 and Unity Authentication 3.3.3 packages for Unity 2022.3
-- Match-scoped Fishing Frenzy group voice channel (all players in a match hear one another equally)
+- Generic Vivox match-wide group voice API usable by every game mode (all players in the same match hear one another equally)
+- Reusable MatchVoiceSession component for per-mode lobby/match controllers
+- Fishing Frenzy dock mode wired through the generic all-mode voice API
 - Push-to-talk on left controller grip, muted by default, with Android microphone permission request
 - Local mute-all and per-participant mute methods
 - Per-player block/unblock hooks using Vivox account-level block methods
@@ -47,7 +49,7 @@ Last updated: Quest hand rendering, trigger selection, and match voice-chat sour
 
 - A validated Quest APK or release signing
 - Original production-quality 3D avatar models, cosmetics, animations, environment art, and audio
-- Fishing Frenzy multiplayer room integration: the mode preview and voice/dock helper exist, but no network lobby yet supplies a shared matchId or synchronized player dock slots
+- Multiplayer room integration for all game modes: voice-session hooks exist, but no network lobby yet supplies shared match IDs or synchronized player spawns
 - Question-set editor, JSON import/export, and persistent user-created sets
 - Online accounts, room codes, host/join, matchmaking, and synchronized multiplayer
 - Community level browsing and publishing
